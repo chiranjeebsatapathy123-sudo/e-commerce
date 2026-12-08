@@ -16,6 +16,7 @@
 @import './styles/dropdown.css';
 
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
    SPARK E-COMMERCE - PREMIUM DESIGN SYSTEM

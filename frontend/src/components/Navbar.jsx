@@ -3,8 +3,10 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, ShoppingCart, Heart, User, MapPin, Menu, Mic, Camera, LogOut, Sparkles, ChevronDown, Activity, FolderKanban, Settings, LayoutDashboard, Sun, Moon } from 'lucide-react';
 import api from '../services/api';
 import ImageSearchModal from './ImageSearchModal';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch }) => {
+  const { currency, setCurrency, availableCurrencies } = useCurrency();
   const [keyword, setKeyword] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [isListening, setIsListening] = useState(false);
@@ -94,19 +96,19 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
             <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
-            <span className={`text-2xl font-black tracking-tight hidden md:block ${scrolled ? 'text-gray-900 dark:text-white' : 'text-white'}`}>SparkCart</span>
+            <span className={`text-2xl font-black tracking-tight hidden md:block ${scrolled ? 'text-gray-900 dark:text-white' : 'text-gray-900 dark:text-white'}`}>SparkCart</span>
           </Link>
 
           {/* Search Bar - Sleek Style */}
-          <div className="flex-1 max-w-2xl hidden md:flex items-center rounded-2xl bg-white/10 dark:bg-white/5 border border-gray-300/50 dark:border-white/10 backdrop-blur-md focus-within:bg-white focus-within:dark:bg-white/10 focus-within:border-indigo-500/50 transition-all group relative">
+          <div className="flex-1 max-w-2xl hidden md:flex items-center rounded-2xl bg-gray-100/80 dark:bg-white/5 border border-gray-200 dark:border-white/10 backdrop-blur-md focus-within:bg-white focus-within:dark:bg-white/10 focus-within:border-indigo-500/50 transition-all group relative">
             <form onSubmit={handleSearchSubmit} className="flex-1 flex items-center h-12 relative pl-4">
-              <Search size={18} className={`transition-colors ${scrolled ? 'text-gray-500 dark:text-gray-400 group-focus-within:text-indigo-500' : 'text-white/70 group-focus-within:text-white'}`} />
+              <Search size={18} className={`transition-colors ${scrolled ? 'text-gray-500 dark:text-gray-400 group-focus-within:text-indigo-500' : 'text-gray-500 dark:text-white/70 group-focus-within:text-indigo-600 dark:group-focus-within:text-white'}`} />
               <input
                 type="text"
                 placeholder="Search products, brands and categories..."
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                className={`w-full bg-transparent px-3 py-2 outline-none font-medium text-sm ${scrolled ? 'text-gray-900 dark:text-white placeholder-gray-500' : 'text-white placeholder-white/60'}`}
+                className={`w-full bg-transparent px-3 py-2 outline-none font-medium text-sm ${scrolled ? 'text-gray-900 dark:text-white placeholder-gray-500' : 'text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-white/60'}`}
               />
               {/* Intelligent Suggestions Dropdown */}
               {suggestions.length > 0 && (
@@ -119,11 +121,11 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
                 </div>
               )}
             </form>
-            <div className={`flex items-center px-2 border-l h-8 gap-1 ${scrolled ? 'border-gray-200 dark:border-white/10' : 'border-white/20'}`}>
-              <button onClick={handleVoiceSearch} className={`w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors ${isListening ? 'text-rose-500 animate-pulse' : (scrolled ? 'text-gray-500 dark:text-gray-400' : 'text-white/70')}`}>
+            <div className={`flex items-center px-2 border-l h-8 gap-1 ${scrolled ? 'border-gray-200 dark:border-white/10' : 'border-gray-200 dark:border-white/20'}`}>
+              <button onClick={handleVoiceSearch} aria-label="Voice Search" className={`w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors ${isListening ? 'text-rose-500 animate-pulse' : 'text-gray-500 dark:text-gray-400'}`}>
                 <Mic size={16} />
               </button>
-              <button onClick={() => setIsImageSearchOpen(true)} className={`w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors ${scrolled ? 'text-gray-500 dark:text-gray-400' : 'text-white/70'}`}>
+              <button onClick={() => setIsImageSearchOpen(true)} aria-label="Image Search" className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-gray-500 dark:text-gray-400">
                 <Camera size={16} />
               </button>
             </div>
@@ -132,18 +134,31 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
           {/* Right Navigation */}
           <div className="flex items-center gap-2">
             
-            <button onClick={toggleTheme} className={`p-3 rounded-xl transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${scrolled ? 'text-gray-700 dark:text-gray-300' : 'text-white'}`}>
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="hidden sm:block bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 text-xs font-bold rounded-xl px-2.5 py-2 outline-none cursor-pointer hover:border-indigo-500/50 transition-colors"
+            >
+              {availableCurrencies.map((code) => (
+                <option key={code} value={code} className="bg-white dark:bg-[#111] text-gray-900 dark:text-white">
+                  {code}
+                </option>
+              ))}
+            </select>
+
+            <button onClick={toggleTheme} aria-label="Toggle Theme" className="p-3 rounded-xl transition-colors hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300">
               {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </button>
 
             {/* Account & Lists */}
-            <div className={`relative group p-2 rounded-xl cursor-pointer hidden md:flex items-center gap-3 transition-colors ${scrolled ? 'hover:bg-black/5 dark:hover:bg-white/5' : 'hover:bg-white/10'}`}>
+            <div className="relative group p-2 rounded-xl cursor-pointer hidden md:flex items-center gap-3 transition-colors hover:bg-black/5 dark:hover:bg-white/10">
               <div className="w-9 h-9 bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center border border-indigo-500/20 dark:border-indigo-500/30">
                 <User size={16} />
               </div>
               <div className="flex flex-col">
-                <span className={`text-[10px] font-bold uppercase tracking-wider leading-none mb-1 ${scrolled ? 'text-gray-500 dark:text-gray-400' : 'text-white/70'}`}>{userInfo ? 'Account' : 'Sign In'}</span>
-                <span className={`text-sm font-bold leading-none flex items-center gap-1 ${scrolled ? 'text-gray-900 dark:text-white' : 'text-white'}`}>{userInfo ? userInfo.name.split(' ')[0] : 'Guest'} <ChevronDown size={14} /></span>
+                <span className="text-[10px] font-bold uppercase tracking-wider leading-none mb-1 text-gray-500 dark:text-gray-400">{userInfo ? 'Account' : 'Sign In'}</span>
+                <span className="text-sm font-bold leading-none flex items-center gap-1 text-gray-900 dark:text-white">{userInfo ? userInfo.name.split(' ')[0] : 'Guest'} <ChevronDown size={14} /></span>
               </div>
               
               {/* Mega Dropdown menu */}
@@ -189,11 +204,11 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
             </div>
 
             {/* Cart */}
-            <Link to="/cart" className={`relative p-3 rounded-xl transition-colors flex items-center gap-3 ${scrolled ? 'hover:bg-black/5 dark:hover:bg-white/5' : 'hover:bg-white/10'}`}>
+            <Link to="/cart" className="relative p-3 rounded-xl transition-colors flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/10">
               <div className="relative">
-                <ShoppingCart size={24} className={scrolled ? 'text-gray-900 dark:text-white' : 'text-white'} />
+                <ShoppingCart size={24} className="text-gray-900 dark:text-white" />
                 {cartCount > 0 && (
-                  <span className={`absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 ${scrolled ? 'border-white dark:border-[#050505]' : 'border-[#050505]'}`}>{cartCount}</span>
+                  <span className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-white dark:border-[#050505]">{cartCount}</span>
                 )}
               </div>
             </Link>
@@ -201,7 +216,7 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
         </div>
 
         {/* Secondary Sub-Nav */}
-        <div className={`w-full border-t mt-4 md:mt-3 overflow-x-auto hide-scrollbar ${scrolled ? 'border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-black/20' : 'border-white/20 bg-black/20'}`}>
+        <div className={`w-full border-t mt-4 md:mt-3 overflow-x-auto hide-scrollbar ${scrolled ? 'border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-black/20' : 'border-gray-200/70 dark:border-white/20 bg-white/70 dark:bg-black/20 backdrop-blur-md'}`}>
           <div className="max-w-[1600px] mx-auto flex items-center gap-6 px-6 py-3 text-xs font-black uppercase tracking-widest whitespace-nowrap text-gray-500 dark:text-gray-400">
             <Link to="/ai" className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors">
               <Sparkles size={14} /> Spark AI

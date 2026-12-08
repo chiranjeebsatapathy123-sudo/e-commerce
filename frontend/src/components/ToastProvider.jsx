@@ -25,7 +25,7 @@ export const ToastProvider = ({ children }) => {
       {children}
       <div className="toast-container" style={{ position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '8px', pointerEvents: 'none', alignItems: 'center' }}>
         {toasts.map(toast => (
-          <div key={toast.id} className="toast animate-fade-in" style={{ padding: '12px 24px', background: toast.type === 'error' ? 'var(--danger)' : 'var(--panel)', color: toast.type === 'error' ? 'white' : 'var(--text)', borderRadius: 'var(--radius-full)', boxShadow: '0 8px 16px rgba(0,0,0,0.2)', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: '8px', border: toast.type !== 'error' ? '1px solid var(--border)' : 'none' }}>
+          <div key={toast.id} className={`toast animate-fade-in rounded-full px-6 py-3 shadow-xl pointer-events-auto flex items-center gap-2 text-sm font-semibold border backdrop-blur-xl ${toast.type === 'error' ? 'bg-red-600 text-white border-red-500' : toast.type === 'success' ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-white dark:bg-[#111] text-gray-900 dark:text-white border-gray-200 dark:border-white/10'}`}>
             {toast.message}
             <button onClick={() => removeToast(toast.id)} style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', marginLeft: '8px' }}>&times;</button>
           </div>

@@ -71,31 +71,31 @@ const QuickOrderPortal = ({ addToCart }) => {
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-gray-900/50 backdrop-blur-xl border border-white/10 p-8 rounded-3xl shadow-2xl relative overflow-hidden"
+      className="bg-white dark:bg-gray-900/50 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-8 rounded-3xl shadow-xl dark:shadow-2xl relative overflow-hidden"
     >
       <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-indigo-500/5 pointer-events-none"></div>
       
       <div className="flex items-center gap-3 mb-6 relative z-10">
-        <div className="p-3 bg-blue-500/20 text-blue-400 rounded-xl">
+        <div className="p-3 bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded-xl">
           <Zap size={24} />
         </div>
         <div>
-          <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">B2B Quick Order Portal</h2>
-          <p className="text-gray-400 text-sm">Enter SKUs to quickly add bulk items to your order.</p>
+          <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-500">B2B Quick Order Portal</h2>
+          <p className="text-gray-600 dark:text-gray-400 text-sm">Enter SKUs to quickly add bulk items to your order.</p>
         </div>
       </div>
 
       <div className="overflow-x-auto mb-6 relative z-10">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-white/10 text-gray-400 text-sm">
+            <tr className="border-b border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 text-sm">
               <th className="pb-3 font-medium w-1/3">SKU</th>
               <th className="pb-3 font-medium w-1/3">Product</th>
               <th className="pb-3 font-medium w-1/6">Quantity</th>
               <th className="pb-3 font-medium w-1/6 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-gray-200 dark:divide-white/5">
             <AnimatePresence>
               {rows.map((row, index) => (
                 <motion.tr 
@@ -103,7 +103,7 @@ const QuickOrderPortal = ({ addToCart }) => {
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   key={index} 
-                  className="group transition-colors hover:bg-white/5"
+                  className="group transition-colors hover:bg-gray-50 dark:hover:bg-white/5"
                 >
                   <td className="py-3 pr-4">
                     <input 
@@ -111,27 +111,27 @@ const QuickOrderPortal = ({ addToCart }) => {
                       value={row.sku}
                       onChange={(e) => updateRow(index, 'sku', e.target.value)}
                       placeholder="Enter SKU..." 
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all uppercase placeholder-gray-600"
+                      className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all uppercase placeholder-gray-400 dark:placeholder-gray-600"
                     />
                   </td>
                   <td className="py-3 px-4">
                     {row.loading ? (
-                      <span className="text-gray-400 text-sm flex items-center gap-2">
+                      <span className="text-gray-500 dark:text-gray-400 text-sm flex items-center gap-2">
                         <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                         Searching...
                       </span>
                     ) : row.error ? (
-                      <span className="text-red-400 text-sm bg-red-400/10 px-3 py-1 rounded-full">{row.error}</span>
+                      <span className="text-red-600 dark:text-red-400 text-sm bg-red-100 dark:bg-red-400/10 px-3 py-1 rounded-full">{row.error}</span>
                     ) : row.product ? (
                       <div className="flex items-center gap-3">
-                        <img src={row.product.image} alt={row.product.name} className="w-10 h-10 object-cover rounded-lg bg-white/10 shadow-lg" />
+                        <img src={row.product.image} alt={row.product.name} className="w-10 h-10 object-cover rounded-lg bg-gray-100 dark:bg-white/10 shadow-lg" />
                         <div>
-                          <div className="text-sm font-medium text-white line-clamp-1">{row.product.name}</div>
-                          <div className="text-xs text-blue-400 font-bold">${parseFloat(row.product.price).toFixed(2)}</div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white line-clamp-1">{row.product.name}</div>
+                          <div className="text-xs text-blue-600 dark:text-blue-400 font-bold">${parseFloat(row.product.price).toFixed(2)}</div>
                         </div>
                       </div>
                     ) : (
-                      <span className="text-gray-600 text-sm italic">Waiting for SKU...</span>
+                      <span className="text-gray-400 dark:text-gray-600 text-sm italic">Waiting for SKU...</span>
                     )}
                   </td>
                   <td className="py-3 px-4">
@@ -140,7 +140,7 @@ const QuickOrderPortal = ({ addToCart }) => {
                       min="1"
                       value={row.quantity}
                       onChange={(e) => updateRow(index, 'quantity', parseInt(e.target.value))}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                      className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
                     />
                   </td>
                   <td className="py-3 pl-4 text-right">
@@ -149,7 +149,7 @@ const QuickOrderPortal = ({ addToCart }) => {
                       whileTap={{ scale: rows.length === 1 ? 1 : 0.9 }}
                       onClick={() => removeRow(index)}
                       disabled={rows.length === 1}
-                      className={`p-3 rounded-xl transition-all ${rows.length === 1 ? 'text-gray-600 cursor-not-allowed bg-black/20' : 'text-gray-400 hover:text-red-400 hover:bg-red-500/20 bg-white/5'}`}
+                      className={`p-3 rounded-xl transition-all ${rows.length === 1 ? 'text-gray-400 dark:text-gray-600 cursor-not-allowed bg-gray-100 dark:bg-black/20' : 'text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/20 bg-gray-100 dark:bg-white/5'}`}
                     >
                       <Trash2 size={18} />
                     </motion.button>
@@ -166,7 +166,7 @@ const QuickOrderPortal = ({ addToCart }) => {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={addRow}
-          className="flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 transition-colors px-4 py-3 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20"
+          className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/20 border border-blue-200 dark:border-blue-500/20"
         >
           <Plus size={16} /> Add Row
         </motion.button>
@@ -176,7 +176,7 @@ const QuickOrderPortal = ({ addToCart }) => {
           whileTap={{ scale: isProcessing || !rows.some(r => r.product) ? 1 : 0.95 }}
           onClick={handleAddAllToCart}
           disabled={isProcessing || !rows.some(r => r.product)}
-          className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:from-gray-800 disabled:to-gray-900 disabled:text-gray-600 disabled:border disabled:border-white/10 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] disabled:shadow-none"
+          className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:from-gray-200 disabled:to-gray-200 dark:disabled:from-gray-800 dark:disabled:to-gray-900 disabled:text-gray-400 dark:disabled:text-gray-600 disabled:border disabled:border-gray-300 dark:disabled:border-white/10 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] disabled:shadow-none"
         >
           <ShoppingCart size={18} />
           {isProcessing ? 'Processing...' : 'Add All to Cart'}

@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star, ShoppingCart, Heart, Plus } from 'lucide-react';
 import HolographicCard from './HolographicCard';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 const ProductCard = ({ product, addToCart, wishlist = [], toggleWishlist, isMinimal = false }) => {
+  const { formatPrice } = useCurrency();
   const isWishlisted = wishlist.some(item => item.id === product.id);
 
   const handleWishlistClick = (e) => {
@@ -45,7 +47,7 @@ const ProductCard = ({ product, addToCart, wishlist = [], toggleWishlist, isMini
                 <h3 className="font-medium text-gray-900 dark:text-white truncate w-40">{product.name}</h3>
               </div>
               <div className="text-right">
-                <span className="font-mono text-gray-900 dark:text-white">${parseFloat(product.price).toFixed(2)}</span>
+                <span className="font-mono text-gray-900 dark:text-white">{formatPrice(product.price)}</span>
               </div>
             </div>
           </div>
@@ -86,8 +88,8 @@ const ProductCard = ({ product, addToCart, wishlist = [], toggleWishlist, isMini
 
           <div className="flex items-center justify-between mt-auto">
             <div className="flex flex-col">
-              <span className="font-black text-xl text-gray-900 dark:text-white">${parseFloat(product.price).toFixed(2)}</span>
-              <span className="text-xs text-gray-400 dark:text-gray-500 line-through">${(parseFloat(product.price) * 1.2).toFixed(2)}</span>
+              <span className="font-black text-xl text-gray-900 dark:text-white">{formatPrice(product.price)}</span>
+              <span className="text-xs text-gray-400 dark:text-gray-500 line-through">{formatPrice(parseFloat(product.price) * 1.2)}</span>
             </div>
             
             {product.stock > 0 ? (

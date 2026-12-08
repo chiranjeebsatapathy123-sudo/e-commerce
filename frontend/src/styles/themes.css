@@ -35,6 +35,26 @@
   --color-danger-bg: hsl(348, 83%, 95%);
 
   --shadow-color: rgba(0, 0, 0, 0.08);
+
+  /* Compatibility aliases used across components & pages */
+  --primary: var(--color-primary);
+  --accent: var(--color-accent);
+  --bg: var(--color-bg);
+  --panel: var(--color-surface);
+  --panel-alt: var(--color-surface-elevated);
+  --panel-hsl: var(--surface-hsl);
+  --text: var(--color-text-primary);
+  --text-muted: var(--color-text-muted);
+  --border: var(--color-border);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-danger);
+  --coral: var(--color-accent);
+  --radius-full: var(--radius-pill);
+  --primary-rgb: 79, 70, 229;
+  --accent-rgb: 249, 115, 22;
+  --bg-rgb: 248, 250, 252;
+  --text-rgb: 15, 23, 42;
 }
 
 [data-theme="dark"] {
@@ -91,6 +111,26 @@
   --shadow-md: 0 8px 16px var(--shadow-color);
   --shadow-lg: 0 16px 32px var(--shadow-color);
   --shadow-floating: 0 24px 48px rgba(0,0,0,0.7);
+
+  /* Compatibility aliases used across components & pages */
+  --primary: var(--color-primary);
+  --accent: var(--color-accent);
+  --bg: var(--color-bg);
+  --panel: var(--color-surface);
+  --panel-alt: var(--color-surface-elevated);
+  --panel-hsl: var(--surface-hsl);
+  --text: var(--color-text-primary);
+  --text-muted: var(--color-text-muted);
+  --border: var(--color-border);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-danger);
+  --coral: var(--color-accent);
+  --radius-full: var(--radius-pill);
+  --primary-rgb: 129, 140, 248;
+  --accent-rgb: 251, 146, 60;
+  --bg-rgb: 5, 5, 5;
+  --text-rgb: 248, 250, 252;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -134,5 +174,24 @@
     --shadow-md: 0 8px 16px var(--shadow-color);
     --shadow-lg: 0 16px 32px var(--shadow-color);
     --shadow-floating: 0 24px 48px rgba(0,0,0,0.7);
+
+    --primary: var(--color-primary);
+    --accent: var(--color-accent);
+    --bg: var(--color-bg);
+    --panel: var(--color-surface);
+    --panel-alt: var(--color-surface-elevated);
+    --panel-hsl: var(--surface-hsl);
+    --text: var(--color-text-primary);
+    --text-muted: var(--color-text-muted);
+    --border: var(--color-border);
+    --success: var(--color-success);
+    --warning: var(--color-warning);
+    --danger: var(--color-danger);
+    --coral: var(--color-accent);
+    --radius-full: var(--radius-pill);
+    --primary-rgb: 129, 140, 248;
+    --accent-rgb: 251, 146, 60;
+    --bg-rgb: 5, 5, 5;
+    --text-rgb: 248, 250, 252;
   }
 }

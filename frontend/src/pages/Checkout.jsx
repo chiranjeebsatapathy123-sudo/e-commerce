@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
-import { CreditCard, Truck, CheckCircle2, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { CreditCard, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { useWallet } from '../contexts/WalletContext';
 
@@ -127,22 +127,22 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
 
   if (step === 3 && placedOrder) {
     return (
-      <div className="bg-gray-100 min-h-screen pt-10 pb-20">
-        <div className="max-w-3xl mx-auto bg-white p-8 border border-gray-300 rounded-sm shadow-sm text-center">
-          <CheckCircle2 size={64} className="text-green-600 mx-auto mb-4" />
-          <h1 className="text-2xl text-green-700 font-bold mb-2">Order placed, thank you!</h1>
-          <p className="text-gray-700 mb-6">Confirmation will be sent to your email.</p>
+      <div className="bg-gray-100 dark:bg-[#050505] min-h-screen pt-10 pb-20 transition-colors duration-300">
+        <div className="max-w-3xl mx-auto bg-white dark:bg-[#111] p-8 border border-gray-300 dark:border-white/10 rounded-xl shadow-sm text-center text-gray-900 dark:text-white">
+          <CheckCircle2 size={64} className="text-green-600 dark:text-green-400 mx-auto mb-4" />
+          <h1 className="text-2xl text-green-700 dark:text-green-400 font-bold mb-2">Order placed, thank you!</h1>
+          <p className="text-gray-700 dark:text-gray-300 mb-6">Confirmation will be sent to your email.</p>
           
-          <div className="border border-gray-200 rounded-md p-4 text-left mb-6 bg-gray-50">
-            <h3 className="font-bold text-gray-900 mb-4 border-b border-gray-200 pb-2">Order details</h3>
-            <p className="mb-2"><span className="text-gray-600 font-medium w-32 inline-block">Order ID:</span> <span className="font-mono">{placedOrder.id}</span></p>
-            <p className="mb-2"><span className="text-gray-600 font-medium w-32 inline-block">Total:</span> <span className="font-bold text-red-700">${parseFloat(placedOrder.total).toFixed(2)}</span></p>
-            <p className="mb-2"><span className="text-gray-600 font-medium w-32 inline-block">Shipping to:</span> <span>{placedOrder.name}, {placedOrder.address}, {placedOrder.city}</span></p>
-            <p><span className="text-gray-600 font-medium w-32 inline-block">Delivery by:</span> <span className="font-bold text-green-700">Thursday, Oct 12</span></p>
+          <div className="border border-gray-200 dark:border-white/10 rounded-md p-4 text-left mb-6 bg-gray-50 dark:bg-white/5">
+            <h3 className="font-bold text-gray-900 dark:text-white mb-4 border-b border-gray-200 dark:border-white/10 pb-2">Order details</h3>
+            <p className="mb-2"><span className="text-gray-600 dark:text-gray-400 font-medium w-32 inline-block">Order ID:</span> <span className="font-mono">{placedOrder.id}</span></p>
+            <p className="mb-2"><span className="text-gray-600 dark:text-gray-400 font-medium w-32 inline-block">Total:</span> <span className="font-bold text-red-700 dark:text-red-400">${parseFloat(placedOrder.total).toFixed(2)}</span></p>
+            <p className="mb-2"><span className="text-gray-600 dark:text-gray-400 font-medium w-32 inline-block">Shipping to:</span> <span>{placedOrder.name}, {placedOrder.address}, {placedOrder.city}</span></p>
+            <p><span className="text-gray-600 dark:text-gray-400 font-medium w-32 inline-block">Delivery by:</span> <span className="font-bold text-green-700 dark:text-green-400">Thursday, Oct 12</span></p>
           </div>
 
           <div className="flex justify-center gap-4">
-            <Link to="/orders" className="bg-gray-100 hover:bg-gray-200 text-black border border-gray-300 py-2 px-6 rounded-md font-medium">Review or edit your recent orders</Link>
+            <Link to="/orders" className="bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 text-black dark:text-white border border-gray-300 dark:border-white/10 py-2 px-6 rounded-md font-medium">Review or edit your recent orders</Link>
             <Link to="/" className="bg-[#ffd814] hover:bg-[#f7ca00] text-black border border-[#fcd200] py-2 px-6 rounded-md font-medium">Continue shopping</Link>
           </div>
         </div>
@@ -151,11 +151,11 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
   }
 
   return (
-    <div className="bg-gray-50 min-h-screen text-black">
-      {/* Fake Amazon Checkout Header */}
-      <header className="bg-white border-b border-gray-300 py-4 px-6 flex justify-between items-center max-w-[1200px] mx-auto">
-        <Link to="/" className="text-2xl font-bold text-gray-900 tracking-tighter">Spark<span className="text-[#ff9900]">Cart</span></Link>
-        <h1 className="text-2xl font-medium text-gray-800">Checkout</h1>
+    <div className="bg-gray-50 dark:bg-[#050505] min-h-screen text-black dark:text-white transition-colors duration-300">
+      {/* Checkout Header */}
+      <header className="bg-white dark:bg-[#111] border-b border-gray-300 dark:border-white/10 py-4 px-6 flex justify-between items-center max-w-[1200px] mx-auto">
+        <Link to="/" className="text-2xl font-bold text-gray-900 dark:text-white tracking-tighter">Spark<span className="text-[#ff9900]">Cart</span></Link>
+        <h1 className="text-2xl font-medium text-gray-800 dark:text-gray-200">Checkout</h1>
         <ShieldCheck size={28} className="text-gray-400" />
       </header>
 
@@ -164,31 +164,31 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
         <div className="w-full lg:w-2/3 flex flex-col gap-4">
           
           {/* STEP 1: Delivery Address */}
-          <div className={`border border-gray-300 rounded-sm bg-white overflow-hidden ${step === 1 ? 'ring-1 ring-blue-500 shadow-md' : 'opacity-80'}`}>
-            <div className={`flex justify-between items-center p-4 cursor-pointer ${step === 1 ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`} onClick={() => setStep(1)}>
-              <h2 className={`text-lg font-bold ${step === 1 ? 'text-blue-600' : 'text-gray-900'}`}>1 &nbsp;&nbsp; Delivery address</h2>
-              {step > 1 && <span className="text-sm text-blue-600 hover:underline">Change</span>}
+          <div className={`border border-gray-300 dark:border-white/10 rounded-xl bg-white dark:bg-[#111] overflow-hidden ${step === 1 ? 'ring-1 ring-blue-500 shadow-md' : 'opacity-80'}`}>
+            <div className={`flex justify-between items-center p-4 cursor-pointer ${step === 1 ? 'bg-blue-50/50 dark:bg-blue-500/10' : 'hover:bg-gray-50 dark:hover:bg-white/5'}`} onClick={() => setStep(1)}>
+              <h2 className={`text-lg font-bold ${step === 1 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}>1 &nbsp;&nbsp; Delivery address</h2>
+              {step > 1 && <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">Change</span>}
             </div>
             
             {step === 1 && (
-              <div className="p-6 border-t border-gray-200">
+              <div className="p-6 border-t border-gray-200 dark:border-white/10">
                 <form onSubmit={handleShippingSubmit} className="space-y-4 max-w-md">
                   <div>
-                    <label className="block text-sm font-bold text-gray-800 mb-1">Full name</label>
-                    <input type="text" value={name} onChange={e => setName(e.target.value)} required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                    <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">Full name</label>
+                    <input type="text" value={name} onChange={e => setName(e.target.value)} required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-gray-800 mb-1">Address line 1</label>
-                    <input type="text" value={address} onChange={e => setAddress(e.target.value)} required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Street address, P.O. box, company name, c/o" />
+                    <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">Address line 1</label>
+                    <input type="text" value={address} onChange={e => setAddress(e.target.value)} required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Street address, P.O. box, company name, c/o" />
                   </div>
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <label className="block text-sm font-bold text-gray-800 mb-1">City</label>
-                      <input type="text" value={city} onChange={e => setCity(e.target.value)} required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                      <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">City</label>
+                      <input type="text" value={city} onChange={e => setCity(e.target.value)} required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                     <div className="w-32">
-                      <label className="block text-sm font-bold text-gray-800 mb-1">ZIP Code</label>
-                      <input type="text" value={postalCode} onChange={e => setPostalCode(e.target.value)} required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                      <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">ZIP Code</label>
+                      <input type="text" value={postalCode} onChange={e => setPostalCode(e.target.value)} required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                   </div>
                   <button type="submit" className="mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-black border border-[#fcd200] py-2 px-6 rounded-md font-medium shadow-sm">Use this address</button>
@@ -197,7 +197,7 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
             )}
             
             {step > 1 && (
-              <div className="px-10 pb-4 text-sm text-gray-700">
+              <div className="px-10 pb-4 text-sm text-gray-700 dark:text-gray-300">
                 <p>{name}</p>
                 <p>{address}</p>
                 <p>{city}, {postalCode}</p>
@@ -206,40 +206,40 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
           </div>
 
           {/* STEP 2: Payment Method */}
-          <div className={`border border-gray-300 rounded-sm bg-white overflow-hidden ${step === 2 ? 'ring-1 ring-blue-500 shadow-md' : 'opacity-80'}`}>
-            <div className={`flex justify-between items-center p-4 ${step === 2 ? 'bg-blue-50/50' : step > 2 ? 'cursor-pointer hover:bg-gray-50' : 'cursor-not-allowed'}`} onClick={() => step > 2 && setStep(2)}>
-              <h2 className={`text-lg font-bold ${step === 2 ? 'text-blue-600' : 'text-gray-900'}`}>2 &nbsp;&nbsp; Payment method</h2>
-              {step > 2 && <span className="text-sm text-blue-600 hover:underline">Change</span>}
+          <div className={`border border-gray-300 dark:border-white/10 rounded-xl bg-white dark:bg-[#111] overflow-hidden ${step === 2 ? 'ring-1 ring-blue-500 shadow-md' : 'opacity-80'}`}>
+            <div className={`flex justify-between items-center p-4 ${step === 2 ? 'bg-blue-50/50 dark:bg-blue-500/10' : step > 2 ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5' : 'cursor-not-allowed'}`} onClick={() => step > 2 && setStep(2)}>
+              <h2 className={`text-lg font-bold ${step === 2 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}>2 &nbsp;&nbsp; Payment method</h2>
+              {step > 2 && <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">Change</span>}
             </div>
             
             {step === 2 && (
-              <div className="p-6 border-t border-gray-200">
+              <div className="p-6 border-t border-gray-200 dark:border-white/10">
                 <form onSubmit={handlePaymentSubmit} className="space-y-4 max-w-md">
-                  <div className="flex items-center gap-2 mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
-                    <ShieldCheck size={20} className="text-blue-600" />
-                    <span className="text-sm font-medium text-blue-800">Your connection is securely encrypted.</span>
+                  <div className="flex items-center gap-2 mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-md">
+                    <ShieldCheck size={20} className="text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Your connection is securely encrypted.</span>
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-bold text-gray-800 mb-1">Card number</label>
-                    <input type="text" value={cardNumber} onChange={e => setCardNumber(e.target.value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim())} maxLength="19" required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="0000 0000 0000 0000" />
+                    <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">Card number</label>
+                    <input type="text" value={cardNumber} onChange={e => setCardNumber(e.target.value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim())} maxLength="19" required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="0000 0000 0000 0000" />
                   </div>
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <label className="block text-sm font-bold text-gray-800 mb-1">Expiration date</label>
-                      <input type="text" value={cardExpiry} onChange={e => setCardExpiry(e.target.value)} maxLength="5" required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="MM/YY" />
+                      <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">Expiration date</label>
+                      <input type="text" value={cardExpiry} onChange={e => setCardExpiry(e.target.value)} maxLength="5" required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="MM/YY" />
                     </div>
                     <div className="w-32">
-                      <label className="block text-sm font-bold text-gray-800 mb-1">CVV</label>
-                      <input type="password" value={cardCvv} onChange={e => setCardCvv(e.target.value)} maxLength="3" required className="w-full border border-gray-400 rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                      <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-1">CVV</label>
+                      <input type="password" value={cardCvv} onChange={e => setCardCvv(e.target.value)} maxLength="3" required className="w-full bg-white dark:bg-black/40 border border-gray-400 dark:border-white/20 text-gray-900 dark:text-white rounded-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                   </div>
                   
-                  <div className="flex flex-col gap-3 pt-4 border-t border-gray-200 mt-6">
+                  <div className="flex flex-col gap-3 pt-4 border-t border-gray-200 dark:border-white/10 mt-6">
                     <button type="submit" disabled={loading} className="bg-[#ffd814] hover:bg-[#f7ca00] text-black border border-[#fcd200] py-2 px-6 rounded-md font-medium shadow-sm w-max disabled:opacity-50">
                       {loading ? 'Processing...' : 'Use this payment method'}
                     </button>
-                    <button type="button" onClick={handleCryptoPayment} disabled={loading} className="bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 py-2 px-6 rounded-md font-medium shadow-sm w-max flex items-center gap-2 disabled:opacity-50">
+                    <button type="button" onClick={handleCryptoPayment} disabled={loading} className="bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 text-gray-800 dark:text-white border border-gray-300 dark:border-white/20 py-2 px-6 rounded-md font-medium shadow-sm w-max flex items-center gap-2 disabled:opacity-50">
                       <Zap size={16} className="text-blue-500" />
                       {loading ? 'Confirming...' : 'Pay with Crypto (Web3)'}
                     </button>
@@ -249,17 +249,17 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
             )}
 
             {step > 2 && (
-              <div className="px-10 pb-4 text-sm text-gray-700 flex items-center gap-2">
-                <CreditCard size={18} className="text-gray-500" />
+              <div className="px-10 pb-4 text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                <CreditCard size={18} className="text-gray-500 dark:text-gray-400" />
                 <span>Card ending in {cardNumber.slice(-4) || '****'}</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Amazon-style Order Summary (Right side) */}
+        {/* Order Summary (Right side) */}
         <div className="w-full lg:w-1/3">
-          <div className="border border-gray-300 rounded-sm bg-white p-6 shadow-sm sticky top-24">
+          <div className="border border-gray-300 dark:border-white/10 rounded-xl bg-white dark:bg-[#111] p-6 shadow-sm sticky top-24">
             <button 
               onClick={handlePaymentSubmit}
               disabled={step !== 2 || loading} 
@@ -267,10 +267,10 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
             >
               {loading ? 'Processing...' : 'Place your order'}
             </button>
-            <p className="text-xs text-center text-gray-500 mb-4 pb-4 border-b border-gray-200 leading-tight">By placing your order, you agree to SparkCart's privacy notice and conditions of use.</p>
+            <p className="text-xs text-center text-gray-500 dark:text-gray-400 mb-4 pb-4 border-b border-gray-200 dark:border-white/10 leading-tight">By placing your order, you agree to SparkCart's privacy notice and conditions of use.</p>
             
-            <h3 className="font-bold text-gray-900 mb-2">Order Summary</h3>
-            <div className="text-sm text-gray-700 space-y-2 mb-4 border-b border-gray-200 pb-4">
+            <h3 className="font-bold text-gray-900 dark:text-white mb-2">Order Summary</h3>
+            <div className="text-sm text-gray-700 dark:text-gray-300 space-y-2 mb-4 border-b border-gray-200 dark:border-white/10 pb-4">
               <div className="flex justify-between">
                 <span>Items ({cart.length}):</span>
                 <span>${subtotal.toFixed(2)}</span>
@@ -290,12 +290,12 @@ const Checkout = ({ userInfo, cart, clearCart }) => {
             </div>
             
             <div className="flex justify-between items-center">
-              <span className="text-xl font-bold text-red-700">Order total:</span>
-              <span className="text-xl font-bold text-red-700">${total.toFixed(2)}</span>
+              <span className="text-xl font-bold text-red-700 dark:text-red-400">Order total:</span>
+              <span className="text-xl font-bold text-red-700 dark:text-red-400">${total.toFixed(2)}</span>
             </div>
 
             {error && (
-              <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-sm">
+              <div className="mt-4 p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs rounded-sm">
                 <span className="font-bold block mb-1">There was a problem</span>
                 {error}
               </div>

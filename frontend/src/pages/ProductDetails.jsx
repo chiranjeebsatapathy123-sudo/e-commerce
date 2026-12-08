@@ -1,22 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Star, ShoppingCart, Heart, MessageSquarePlus, ArrowLeft, Sparkles, Maximize2 } from 'lucide-react';
+import { Star, Heart, MessageSquarePlus, ArrowLeft, Sparkles, Maximize2, MapPin, Crosshair } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ProductGallery from '../components/ProductGallery';
 import ProductUniverse from '../components/ProductUniverse';
 import Product3DViewer from '../components/Product3DViewer';
 import { Helmet } from 'react-helmet-async';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useCurrency } from '../contexts/CurrencyContext';
+import { useToast } from '../components/ToastProvider';
 
 const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { formatPrice } = useCurrency();
+  const { addToast } = useToast();
   const [product, setProduct] = useState(null);
   const [activeImage, setActiveImage] = useState('');
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [isLensOpen, setIsLensOpen] = useState(false);
   const [is3DMode, setIs3DMode] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [trackingRadar, setTrackingRadar] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -86,6 +91,44 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
     }
   };
 
+  const submitProductQuestion = async (questionText) => {
+    const trimmed = (questionText || '').trim();
+    if (!trimmed) return;
+    setAskQuestion(trimmed);
+    setAskLoading(true);
+    setAskAnswer(null);
+    try {
+      const res = await api.post(`/products/${id}/ask`, { question: trimmed });
+      setAskAnswer(res.data);
+    } catch {
+      setAskAnswer({ error: 'Failed to get answer. Please try again.' });
+    } finally {
+      setAskLoading(false);
+    }
+  };
+
+  const handleTrackOnRadar = async () => {
+    if (!userInfo) {
+      navigate(`/login?redirect=/product/${id}`);
+      return;
+    }
+    setTrackingRadar(true);
+    try {
+      const targetPrice = Number((parseFloat(product.price) * 0.9).toFixed(2));
+      await api.post('/commerce-brain/radar', {
+        productId: product.id,
+        targetPrice,
+        notifyOnPriceDrop: true,
+        notifyOnRestock: true
+      });
+      addToast(`Added to Shopping Radar! Alert set at ${formatPrice(targetPrice)}.`, 'success');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Could not add product to Shopping Radar.', 'error');
+    } finally {
+      setTrackingRadar(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="loading-spinner-wrapper">
@@ -140,7 +183,7 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
         initialIndex={imageList.indexOf(activeImage)} 
       />
 
-      <div className="flex flex-col lg:flex-row gap-8 mt-4 bg-white text-black p-6 rounded-lg shadow-sm">
+      <div className="flex flex-col lg:flex-row gap-8 mt-4 bg-white dark:bg-[#111] text-black dark:text-white p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-white/10">
         {/* Left Column: Images */}
         <div className="w-full lg:w-1/3 flex flex-col-reverse lg:flex-row gap-4 relative">
           {/* Thumbnails (Vertical on Desktop, Horizontal on Mobile) */}
@@ -150,7 +193,7 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
                 key={index}
                 onMouseEnter={() => setActiveImage(imgUrl)}
                 onClick={() => setActiveImage(imgUrl)}
-                className={`flex-shrink-0 w-12 h-12 border-2 rounded-sm overflow-hidden ${activeImage === imgUrl ? 'border-blue-500 shadow-md' : 'border-gray-200 hover:border-gray-300'}`}
+                className={`flex-shrink-0 w-12 h-12 border-2 rounded-sm overflow-hidden bg-white dark:bg-black/40 ${activeImage === imgUrl ? 'border-blue-500 shadow-md' : 'border-gray-200 dark:border-white/10 hover:border-gray-300'}`}
               >
                 <img src={imgUrl} alt={`Thumbnail ${index + 1}`} className="w-full h-full object-contain" />
               </button>
@@ -158,7 +201,7 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
           </div>
 
           {/* Main Image */}
-          <div className="flex-1 relative bg-white border border-gray-100 flex items-center justify-center p-4 rounded-md cursor-crosshair min-h-[400px]">
+          <div className="flex-1 relative bg-gray-50 dark:bg-black/40 border border-gray-100 dark:border-white/10 flex items-center justify-center p-4 rounded-xl cursor-crosshair min-h-[400px]">
             {is3DMode ? (
               <div className="w-full h-full min-h-[400px]">
                 <Product3DViewer fallbackColor="#4F46E5" />
@@ -171,12 +214,12 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
                 src={activeImage} alt={product.name} className="w-full max-h-[500px] object-contain" onClick={() => setIsGalleryOpen(true)} 
               />
             )}
-            <button className="absolute top-2 right-2 p-2 bg-white/80 hover:bg-gray-100 rounded-full text-gray-600 border border-gray-200" onClick={() => setIsGalleryOpen(true)}>
+            <button className="absolute top-2 right-2 p-2 bg-white/80 dark:bg-black/60 hover:bg-gray-100 dark:hover:bg-white/20 rounded-full text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-white/10" onClick={() => setIsGalleryOpen(true)}>
               <Maximize2 size={20} />
             </button>
             <button 
               onClick={() => setIs3DMode(!is3DMode)}
-              className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white border border-gray-300 shadow-lg px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-gray-50"
+              className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white dark:bg-[#1a1a1a] text-gray-900 dark:text-white border border-gray-300 dark:border-white/20 shadow-lg px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-white/10"
             >
               <Sparkles size={16} className="text-indigo-500" /> {is3DMode ? 'Close 3D' : 'View in 3D'}
             </button>
@@ -186,39 +229,39 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
         {/* Center Column: Product Details */}
         <div className="w-full lg:w-1/3 flex flex-col gap-4">
           <div>
-            <h1 className="text-2xl font-medium text-gray-900 leading-tight">{product.name}</h1>
-            <a href="#" className="text-blue-600 hover:underline text-sm mt-1 block">Visit the SparkStore</a>
+            <h1 className="text-2xl font-medium text-gray-900 dark:text-white leading-tight">{product.name}</h1>
+            <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline text-sm mt-1 block">Visit the SparkStore</a>
           </div>
 
-          <div className="flex items-center gap-4 text-sm border-b border-gray-200 pb-2">
+          <div className="flex items-center gap-4 text-sm border-b border-gray-200 dark:border-white/10 pb-2">
             <div className="flex items-center text-yellow-500">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} size={16} fill={i < Math.round(product.rating) ? "currentColor" : "none"} className={i < Math.round(product.rating) ? "" : "text-gray-300"} />
+                <Star key={i} size={16} fill={i < Math.round(product.rating) ? "currentColor" : "none"} className={i < Math.round(product.rating) ? "" : "text-gray-300 dark:text-gray-600"} />
               ))}
-              <span className="text-blue-600 ml-2 hover:underline cursor-pointer">{product.reviewsCount} ratings</span>
+              <span className="text-blue-600 dark:text-blue-400 ml-2 hover:underline cursor-pointer">{product.reviewsCount} ratings</span>
             </div>
             <span className="text-gray-500">|</span>
-            <span className="text-gray-600 cursor-pointer hover:underline">Search this page</span>
+            <span className="text-gray-600 dark:text-gray-400 cursor-pointer hover:underline">Search this page</span>
           </div>
 
-          <div className="border-b border-gray-200 pb-4">
+          <div className="border-b border-gray-200 dark:border-white/10 pb-4">
             <div className="flex items-start gap-2">
-              <span className="text-red-600 text-3xl font-light">-15%</span>
-              <span className="text-3xl font-medium text-gray-900"><span className="text-sm align-top">$</span>{parseFloat(product.price).toFixed(2)}</span>
+              <span className="text-red-600 dark:text-red-400 text-3xl font-light">-15%</span>
+              <span className="text-3xl font-medium text-gray-900 dark:text-white">{formatPrice(product.price)}</span>
             </div>
-            <p className="text-gray-500 text-xs mt-1">Typical price: <span className="line-through">${(parseFloat(product.price) * 1.15).toFixed(2)}</span></p>
+            <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">Typical price: <span className="line-through">{formatPrice(parseFloat(product.price) * 1.15)}</span></p>
           </div>
 
           {/* AI Insights replacing simple description temporarily */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-4 my-2">
-            <div className="flex items-center gap-2 text-indigo-700 font-semibold mb-2">
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-100 dark:border-indigo-500/30 rounded-lg p-4 my-2">
+            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-semibold mb-2">
               <Sparkles size={16} /> Spark AI Insights
             </div>
-            <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>
+            <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{product.description}</p>
           </div>
 
           {/* Key Specs */}
-          <div className="text-sm text-gray-800">
+          <div className="text-sm text-gray-800 dark:text-gray-200">
             <h3 className="font-bold text-base mb-2">About this item</h3>
             <ul className="list-disc pl-5 space-y-1">
               <li>High-quality materials ensure durability and longevity.</li>
@@ -242,7 +285,7 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
                 }
                 navigate('/compare');
               }}
-              className="text-blue-600 hover:underline text-sm flex items-center gap-1"
+              className="text-blue-600 dark:text-blue-400 hover:underline text-sm flex items-center gap-1"
             >
               <Sparkles size={14} /> Compare with similar items
             </button>
@@ -250,59 +293,70 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
         </div>
 
         {/* Right Column: Buy Box */}
-        <div className="w-full lg:w-[300px] border border-gray-300 rounded-lg p-4 self-start bg-white shadow-sm flex flex-col gap-4">
-          <div className="text-3xl font-medium text-gray-900"><span className="text-sm align-top">$</span>{parseFloat(product.price).toFixed(2)}</div>
+        <div className="w-full lg:w-[300px] border border-gray-300 dark:border-white/10 rounded-xl p-4 self-start bg-white dark:bg-white/5 shadow-sm flex flex-col gap-4">
+          <div className="text-3xl font-medium text-gray-900 dark:text-white">{formatPrice(product.price)}</div>
           
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-gray-600 dark:text-gray-300">
             <span>Delivery </span>
-            <span className="font-bold text-black">Thursday, Oct 12</span>
-            <p className="mt-1">Order within <span className="text-green-600">12 hrs 30 mins</span></p>
+            <span className="font-bold text-black dark:text-white">Thursday, Oct 12</span>
+            <p className="mt-1">Order within <span className="text-green-600 dark:text-green-400">12 hrs 30 mins</span></p>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-blue-600 hover:underline cursor-pointer">
-            <MapPin size={16} className="text-gray-600"/> Deliver to your default location
+          <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+            <MapPin size={16} className="text-gray-600 dark:text-gray-400"/> Deliver to your default location
           </div>
 
-          <h3 className={`text-lg font-medium ${product.stock > 0 ? 'text-green-700' : 'text-red-600'}`}>
+          <h3 className={`text-lg font-medium ${product.stock > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
             {product.stock > 0 ? 'In Stock' : 'Out of Stock'}
           </h3>
 
           <div className="flex items-center gap-2 text-sm">
             <label htmlFor="qty">Qty:</label>
-            <select id="qty" className="border border-gray-300 rounded-md bg-gray-100 py-1 px-2 focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
+            <select
+              id="qty"
+              value={qty}
+              onChange={(e) => setQty(Number(e.target.value))}
+              className="border border-gray-300 dark:border-white/20 rounded-md bg-gray-100 dark:bg-black/40 text-gray-900 dark:text-white py-1 px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
             </select>
           </div>
 
           <div className="flex flex-col gap-2 mt-2">
-            <button onClick={() => addToCart(product)} disabled={product.stock === 0} className="w-full bg-[#ffd814] hover:bg-[#f7ca00] text-black py-2 rounded-full font-medium shadow-sm border border-[#fcd200] disabled:opacity-50">
+            <button onClick={() => { addToCart(product, qty); addToast(`Added ${qty}x ${product.name} to cart`, 'success'); }} disabled={product.stock === 0} className="w-full bg-[#ffd814] hover:bg-[#f7ca00] text-black py-2 rounded-full font-medium shadow-sm border border-[#fcd200] disabled:opacity-50">
               Add to Cart
             </button>
-            <button onClick={() => { addToCart(product); navigate('/checkout'); }} disabled={product.stock === 0} className="w-full bg-[#ffa41c] hover:bg-[#fa8900] text-black py-2 rounded-full font-medium shadow-sm border border-[#ff8f00] disabled:opacity-50">
+            <button onClick={() => { addToCart(product, qty); navigate('/checkout'); }} disabled={product.stock === 0} className="w-full bg-[#ffa41c] hover:bg-[#fa8900] text-black py-2 rounded-full font-medium shadow-sm border border-[#ff8f00] disabled:opacity-50">
               Buy Now
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-500 mt-2">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400 mt-2">
             <span>Ships from</span>
             <span>SparkCart Fulfillment</span>
             <span>Sold by</span>
-            <span className="text-blue-600 hover:underline cursor-pointer">SparkCart Verified</span>
+            <span className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">SparkCart Verified</span>
             <span>Returns</span>
-            <span className="text-blue-600 hover:underline cursor-pointer">Eligible for Return</span>
+            <span className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Eligible for Return</span>
           </div>
 
-          <div className="border-t border-gray-200 mt-2 pt-4 flex flex-col gap-3">
+          <div className="border-t border-gray-200 dark:border-white/10 mt-2 pt-4 flex flex-col gap-2">
              <button
                 onClick={() => toggleWishlist(product)}
-                className="w-full bg-gray-50 border border-gray-300 hover:bg-gray-100 text-gray-800 py-2 rounded-md font-medium text-sm flex items-center justify-center gap-2 shadow-sm"
+                className="w-full bg-gray-50 dark:bg-white/10 border border-gray-300 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/20 text-gray-800 dark:text-white py-2 rounded-md font-medium text-sm flex items-center justify-center gap-2 shadow-sm"
               >
-                <Heart size={16} fill={isWishlisted ? '#ef4444' : 'none'} className={isWishlisted ? 'text-red-500' : 'text-gray-600'} /> 
+                <Heart size={16} fill={isWishlisted ? '#ef4444' : 'none'} className={isWishlisted ? 'text-red-500' : 'text-gray-600 dark:text-gray-300'} /> 
                 {isWishlisted ? 'In Wishlist' : 'Add to List'}
+              </button>
+              <button
+                onClick={handleTrackOnRadar}
+                disabled={trackingRadar}
+                className="w-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 py-2 rounded-md font-medium text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+              >
+                <Crosshair size={15} />
+                {trackingRadar ? 'Adding...' : 'Track Price on Radar'}
               </button>
           </div>
         </div>
@@ -315,9 +369,17 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
         </div>
         <p className="text-body text-muted" style={{ marginBottom: '16px' }}>Got questions? Our AI can read the details and help you decide.</p>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button className="btn btn-secondary btn-sm" style={{ background: 'var(--bg)' }}>Is this good for students?</button>
-          <button className="btn btn-secondary btn-sm" style={{ background: 'var(--bg)' }}>What are its main features?</button>
-          <button className="btn btn-secondary btn-sm" style={{ background: 'var(--bg)' }}>Show me alternatives.</button>
+          {['Is this good for students?', 'What are its main features?', 'Show me alternatives.'].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => submitProductQuestion(preset)}
+              className="btn btn-secondary btn-sm"
+              style={{ background: 'var(--bg)' }}
+            >
+              {preset}
+            </button>
+          ))}
         </div>
         <div style={{ marginTop: '16px' }}>
           <Link to="/ai" className="btn btn-primary btn-sm">Chat with Spark AI</Link>
@@ -353,19 +415,9 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
           </div>
           <p className="text-muted" style={{ marginBottom: '24px' }}>Got a specific question? Spark AI will answer using verified product details and customer reviews.</p>
           
-          <form onSubmit={async (e) => {
+          <form onSubmit={(e) => {
             e.preventDefault();
-            if (!askQuestion.trim()) return;
-            setAskLoading(true);
-            setAskAnswer(null);
-            try {
-              const res = await api.post(`/products/${id}/ask`, { question: askQuestion });
-              setAskAnswer(res.data);
-            } catch (err) {
-              setAskAnswer({ error: "Failed to get answer. Please try again." });
-            } finally {
-              setAskLoading(false);
-            }
+            submitProductQuestion(askQuestion);
           }}>
             <div style={{ display: 'flex', gap: '12px' }}>
               <input 

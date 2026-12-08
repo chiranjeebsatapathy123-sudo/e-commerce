@@ -1,7 +1,19 @@
 const http = require('http');
+const { Duplex } = require('stream');
 const assert = require('assert').strict;
 
-// Simple logger for professional output
+// Default to isolated in-memory SQLite and test JWT secret for standalone/CI runs
+if (!process.env.TEST_USE_HTTP) {
+  process.env.VERCEL = '1';
+  if (!process.env.DB_STORAGE && !process.env.DATABASE_URL) {
+    process.env.DB_STORAGE = ':memory:';
+  }
+  if (!process.env.JWT_SECRET) {
+    process.env.JWT_SECRET = 'test-jwt-secret-for-ci';
+  }
+}
+
+// Simple logger for structured test output
 const logger = {
   info: (msg) => console.log(`\x1b[36mℹ ${msg}\x1b[0m`),
   success: (msg) => console.log(`\x1b[32m✔ ${msg}\x1b[0m`),
@@ -10,13 +22,83 @@ const logger = {
   test: (msg) => console.log(`\x1b[33m▶ ${msg}\x1b[0m`)
 };
 
-const request = (method, path, body = null, token = null) => {
+const app = process.env.TEST_USE_HTTP ? null : require('./server');
+const sequelize = process.env.TEST_USE_HTTP ? null : require('./config/db');
+const { Product } = process.env.TEST_USE_HTTP ? {} : require('./models');
+
+const createMockSocket = () => {
+  const socket = new Duplex({
+    read() {},
+    write(chunk, encoding, callback) {
+      callback();
+    }
+  });
+  socket.remoteAddress = '127.0.0.1';
+  return socket;
+};
+
+const inProcessRequest = (method, path, body = null, token = null) => {
   return new Promise((resolve, reject) => {
     const postData = body ? JSON.stringify(body) : '';
-    
+    const socket = createMockSocket();
+    const req = new http.IncomingMessage(socket);
+    req.method = method;
+    req.url = path;
+    req.headers = {
+      'content-type': 'application/json',
+      host: 'localhost'
+    };
+
+    if (token) req.headers['authorization'] = `Bearer ${token}`;
+    if (body) req.headers['content-length'] = String(Buffer.byteLength(postData));
+
+    const res = new http.ServerResponse(req);
+    const chunks = [];
+
+    res.write = (chunk, encoding, callback) => {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+      if (typeof callback === 'function') callback();
+      return true;
+    };
+
+    res.end = (chunk, encoding, callback) => {
+      if (chunk) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+      }
+      if (typeof callback === 'function') callback();
+      const raw = Buffer.concat(chunks).toString('utf8');
+      let parsed = {};
+      try {
+        parsed = raw ? JSON.parse(raw) : {};
+      } catch {
+        parsed = raw;
+      }
+      resolve({ statusCode: res.statusCode, body: parsed, headers: res.getHeaders() });
+      return res;
+    };
+
+    res.on('error', reject);
+    app.handle(req, res, (err) => {
+      if (err) reject(err);
+      else if (!res.writableEnded) {
+        res.statusCode = 404;
+        res.end(JSON.stringify({ message: 'Not Found' }));
+      }
+    });
+
+    if (postData) {
+      req.push(postData);
+    }
+    req.push(null);
+  });
+};
+
+const httpRequest = (method, path, body = null, token = null) => {
+  return new Promise((resolve, reject) => {
+    const postData = body ? JSON.stringify(body) : '';
     const options = {
-      hostname: 'localhost',
-      port: 5000,
+      hostname: process.env.TEST_HOST || '127.0.0.1',
+      port: Number(process.env.TEST_PORT || 5000),
       path,
       method,
       headers: {
@@ -33,21 +115,30 @@ const request = (method, path, body = null, token = null) => {
       res.on('end', () => {
         try {
           resolve({ statusCode: res.statusCode, body: data ? JSON.parse(data) : {}, headers: res.headers });
-        } catch (e) {
+        } catch {
           resolve({ statusCode: res.statusCode, body: data, headers: res.headers });
         }
       });
     });
 
-    req.on('error', (e) => reject(e));
+    req.on('error', reject);
     if (body) req.write(postData);
     req.end();
   });
 };
 
+const request = process.env.TEST_USE_HTTP ? httpRequest : inProcessRequest;
+
+const unwrap = (body) => (body && body.data !== undefined ? body.data : body);
+
 const runTestSuite = async () => {
   logger.header('API Integration Test Suite');
-  
+
+  if (!process.env.TEST_USE_HTTP && sequelize) {
+    await sequelize.authenticate();
+    await sequelize.sync();
+  }
+
   let passed = 0;
   let failed = 0;
   let authToken = null;
@@ -69,14 +160,16 @@ const runTestSuite = async () => {
 
   await runTest('Server Health Check (GET /api/health)', async () => {
     const res = await request('GET', '/api/health');
+    const data = unwrap(res.body);
     assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
-    assert.ok(res.body.message, 'Expected health message in response body');
+    assert.ok(data.message, 'Expected health message in response body');
   });
 
   await runTest('Fetch Products List (GET /api/products)', async () => {
     const res = await request('GET', '/api/products');
+    const data = unwrap(res.body);
     assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
-    assert.ok(Array.isArray(res.body.products), 'Expected products array');
+    assert.ok(Array.isArray(data.products), 'Expected products array');
   });
 
   await runTest('User Registration (POST /api/auth/register)', async () => {
@@ -85,16 +178,18 @@ const runTestSuite = async () => {
       email: testEmail,
       password: testPassword
     });
+    const data = unwrap(res.body);
     assert.strictEqual(res.statusCode, 201, `Expected status 201, got ${res.statusCode}`);
-    assert.ok(res.body.token, 'Expected JWT token in response');
-    authToken = res.body.token; // Save token for future requests
+    assert.ok(data.token, 'Expected JWT token in response');
+    authToken = data.token;
   });
 
   await runTest('User Profile Fetch with JWT (GET /api/auth/profile)', async () => {
     assert.ok(authToken, 'Auth token is required for this test (did registration fail?)');
     const res = await request('GET', '/api/auth/profile', null, authToken);
+    const data = unwrap(res.body);
     assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
-    assert.strictEqual(res.body.email, testEmail, 'Email mismatch in profile');
+    assert.strictEqual(data.email, testEmail, 'Email mismatch in profile');
   });
 
   await runTest('User Login (POST /api/auth/login)', async () => {
@@ -102,11 +197,88 @@ const runTestSuite = async () => {
       email: testEmail,
       password: testPassword
     });
+    const data = unwrap(res.body);
     assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
-    assert.ok(res.body.token, 'Expected JWT token on login');
+    assert.ok(data.token, 'Expected JWT token on login');
   });
 
-  // Summary
+  await runTest('Gamification Status Fetch (GET /api/gamification/status)', async () => {
+    assert.ok(authToken, 'Auth token is required for this test');
+    const res = await request('GET', '/api/gamification/status', null, authToken);
+    const data = unwrap(res.body);
+    assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
+    assert.strictEqual(typeof data.points, 'number', 'Expected numeric points');
+    assert.ok(data.tier, 'Expected loyalty tier');
+  });
+
+  let seededProductId = null;
+  if (!process.env.TEST_USE_HTTP && Product) {
+    const prod = await Product.create({
+      name: 'Test Wireless Headphones',
+      description: 'Studio quality test product',
+      price: 199.99,
+      category: 'Electronics',
+      stock: 10,
+      image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
+    });
+    seededProductId = prod.id;
+  }
+
+  await runTest('Cart Sync & Fetch (POST /api/users/cart/sync & GET /api/users/cart)', async () => {
+    assert.ok(authToken, 'Auth token is required for this test');
+    const syncPayload = seededProductId
+      ? [{ id: seededProductId, quantity: 2 }, { id: 999999, quantity: 1 }]
+      : [{ id: 999999, quantity: 1 }];
+
+    const syncRes = await request('POST', '/api/users/cart/sync', { cart: syncPayload }, authToken);
+    assert.strictEqual(syncRes.statusCode, 200, `Expected status 200, got ${syncRes.statusCode}`);
+
+    const getRes = await request('GET', '/api/users/cart', null, authToken);
+    const data = unwrap(getRes.body);
+    assert.strictEqual(getRes.statusCode, 200, `Expected status 200, got ${getRes.statusCode}`);
+    assert.ok(Array.isArray(data), 'Expected cart array');
+    if (seededProductId) {
+      assert.strictEqual(data.length, 1, 'Expected 1 valid DB cart item');
+      assert.strictEqual(data[0].quantity, 2, 'Expected synced quantity 2');
+    }
+  });
+
+  await runTest('Wishlist Sync & Fetch (POST /api/users/wishlist/sync & GET /api/users/wishlist)', async () => {
+    assert.ok(authToken, 'Auth token is required for this test');
+    const wishlistPayload = seededProductId ? [{ id: seededProductId }] : [];
+    const syncRes = await request('POST', '/api/users/wishlist/sync', { wishlist: wishlistPayload }, authToken);
+    assert.strictEqual(syncRes.statusCode, 200, `Expected status 200, got ${syncRes.statusCode}`);
+
+    const getRes = await request('GET', '/api/users/wishlist', null, authToken);
+    const data = unwrap(getRes.body);
+    assert.strictEqual(getRes.statusCode, 200, `Expected status 200, got ${getRes.statusCode}`);
+    assert.ok(Array.isArray(data), 'Expected wishlist array');
+    if (seededProductId) {
+      assert.strictEqual(data.length, 1, 'Expected 1 synced wishlist item');
+    }
+  });
+
+  await runTest('Shopping Radar Add & Fetch (POST/GET /api/commerce-brain/radar)', async () => {
+    assert.ok(authToken, 'Auth token is required for this test');
+    if (!seededProductId) return;
+    const addRes = await request('POST', '/api/commerce-brain/radar', {
+      productId: seededProductId,
+      targetPrice: 150,
+      notifyOnPriceDrop: true,
+      notifyOnRestock: true
+    }, authToken);
+    assert.strictEqual(addRes.statusCode, 201, `Expected status 201, got ${addRes.statusCode}`);
+
+    const getRes = await request('GET', '/api/commerce-brain/radar', null, authToken);
+    const data = unwrap(getRes.body);
+    assert.strictEqual(getRes.statusCode, 200, `Expected status 200, got ${getRes.statusCode}`);
+    assert.ok(Array.isArray(data) && data.length >= 1, 'Expected radar items');
+  });
+
+  if (!process.env.TEST_USE_HTTP && sequelize) {
+    await sequelize.close();
+  }
+
   logger.header('Test Execution Summary');
   logger.info(`Total Tests : ${passed + failed}`);
   if (failed === 0) {

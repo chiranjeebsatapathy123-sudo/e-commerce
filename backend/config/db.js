@@ -26,7 +26,9 @@ if (process.env.DATABASE_URL) {
   const dbStorage = process.env.DB_STORAGE || './database.sqlite';
   sequelize = new Sequelize({
     dialect: 'sqlite',
-    storage: path.isAbsolute(dbStorage) ? dbStorage : path.join(__dirname, '..', dbStorage),
+    storage: dbStorage === ':memory:' || path.isAbsolute(dbStorage)
+      ? dbStorage
+      : path.join(__dirname, '..', dbStorage),
     logging: false
   });
 }

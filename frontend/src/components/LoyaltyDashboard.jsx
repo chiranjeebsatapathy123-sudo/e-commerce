@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import { Award, Star, TrendingUp, Zap } from 'lucide-react';
 
 const LoyaltyDashboard = () => {
@@ -9,10 +9,8 @@ const LoyaltyDashboard = () => {
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const res = await axios.get('/api/gamification/status', {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-        });
-        setStatus(res.data.data);
+        const res = await api.get('/gamification/status');
+        setStatus(res.data);
       } catch (error) {
         console.error("Failed to fetch gamification status", error);
       } finally {
@@ -23,7 +21,7 @@ const LoyaltyDashboard = () => {
   }, []);
 
   if (loading) {
-    return <div className="h-48 flex items-center justify-center text-gray-400">Loading Rewards...</div>;
+    return <div className="h-48 flex items-center justify-center text-gray-500 dark:text-gray-400">Loading Rewards...</div>;
   }
 
   if (!status) return null;

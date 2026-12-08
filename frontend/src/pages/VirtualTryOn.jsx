@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, RefreshCw, Maximize, Smartphone, Zap, Eye, Download, Share2, Info } from 'lucide-react';
+import { Camera, RefreshCw, Maximize, Zap, Eye, Download, Share2 } from 'lucide-react';
 
 const VirtualTryOn = () => {
   const [activeCategory, setActiveCategory] = useState('glasses');
@@ -48,20 +48,20 @@ const VirtualTryOn = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white pt-20 flex flex-col font-sans">
+    <div className="min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-white pt-20 flex flex-col font-sans transition-colors duration-300">
       
       {/* Header */}
-      <div className="px-6 py-4 flex items-center justify-between border-b border-white/10 bg-black/50 backdrop-blur-md sticky top-20 z-20">
+      <div className="px-6 py-4 flex items-center justify-between border-b border-gray-200 dark:border-white/10 bg-white/80 dark:bg-black/50 backdrop-blur-md sticky top-20 z-20">
         <div className="flex items-center gap-2">
-          <Eye className="text-blue-400" />
+          <Eye className="text-blue-600 dark:text-blue-400" />
           <h1 className="text-xl font-black uppercase tracking-widest">AR Try-On Mirror</h1>
         </div>
-        <div className="hidden md:flex bg-white/10 p-1 rounded-xl">
+        <div className="hidden md:flex bg-gray-100 dark:bg-white/10 p-1 rounded-xl">
           {categories.map(cat => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeCategory === cat.id ? 'bg-white text-black' : 'text-gray-400 hover:text-white'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeCategory === cat.id ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
             >
               {cat.name}
             </button>
@@ -70,12 +70,12 @@ const VirtualTryOn = () => {
       </div>
 
       {/* Mobile Categories */}
-      <div className="md:hidden flex overflow-x-auto p-4 gap-2 border-b border-white/5 bg-[#0a0a0a]">
+      <div className="md:hidden flex overflow-x-auto p-4 gap-2 border-b border-gray-200 dark:border-white/5 bg-white dark:bg-[#0a0a0a]">
         {categories.map(cat => (
           <button
             key={cat.id}
             onClick={() => setActiveCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${activeCategory === cat.id ? 'bg-white text-black' : 'bg-white/5 text-gray-400'}`}
+            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${activeCategory === cat.id ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400'}`}
           >
             {cat.name}
           </button>
@@ -156,11 +156,11 @@ const VirtualTryOn = () => {
         </div>
 
         {/* Product Selection Sidebar */}
-        <div className="w-full lg:w-96 bg-[#0a0a0a] border-t lg:border-l border-white/10 flex flex-col">
+        <div className="w-full lg:w-96 bg-white dark:bg-[#0a0a0a] border-t lg:border-l border-gray-200 dark:border-white/10 flex flex-col">
           
-          <div className="p-6 border-b border-white/5">
+          <div className="p-6 border-b border-gray-200 dark:border-white/5">
             <h2 className="text-lg font-bold mb-1">Select Item</h2>
-            <p className="text-xs text-gray-400">Tap to instantly preview in AR</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Tap to instantly preview in AR</p>
           </div>
           
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -168,30 +168,30 @@ const VirtualTryOn = () => {
               <div 
                 key={product.id}
                 onClick={() => setSelectedProduct(product)}
-                className={`flex gap-4 p-3 rounded-xl cursor-pointer transition-all border ${selectedProduct?.id === product.id ? 'bg-blue-500/10 border-blue-500' : 'bg-white/5 border-transparent hover:bg-white/10'}`}
+                className={`flex gap-4 p-3 rounded-xl cursor-pointer transition-all border ${selectedProduct?.id === product.id ? 'bg-blue-50 dark:bg-blue-500/10 border-blue-500' : 'bg-gray-50 dark:bg-white/5 border-transparent hover:bg-gray-100 dark:hover:bg-white/10'}`}
               >
-                <div className="w-20 h-20 bg-black rounded-lg overflow-hidden shrink-0 border border-white/5">
+                <div className="w-20 h-20 bg-gray-200 dark:bg-black rounded-lg overflow-hidden shrink-0 border border-gray-200 dark:border-white/5">
                   <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
-                  <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">{product.brand}</p>
-                  <h4 className="font-bold text-sm text-white mb-2 leading-tight">{product.name}</h4>
-                  <p className="font-mono text-sm text-blue-400">${product.price}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">{product.brand}</p>
+                  <h4 className="font-bold text-sm text-gray-900 dark:text-white mb-2 leading-tight">{product.name}</h4>
+                  <p className="font-mono text-sm text-blue-600 dark:text-blue-400">${product.price}</p>
                 </div>
               </div>
             ))}
           </div>
           
           {selectedProduct && (
-            <div className="p-6 bg-gradient-to-t from-black to-[#0a0a0a] border-t border-white/10 mt-auto">
+            <div className="p-6 bg-gray-50 dark:bg-gradient-to-t dark:from-black dark:to-[#0a0a0a] border-t border-gray-200 dark:border-white/10 mt-auto">
               <div className="flex justify-between items-center mb-4">
                 <div>
-                  <h3 className="font-bold text-lg">{selectedProduct.name}</h3>
-                  <p className="text-gray-400 text-sm">{selectedProduct.brand}</p>
+                  <h3 className="font-bold text-lg text-gray-900 dark:text-white">{selectedProduct.name}</h3>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">{selectedProduct.brand}</p>
                 </div>
-                <p className="text-xl font-black">${selectedProduct.price}</p>
+                <p className="text-xl font-black text-gray-900 dark:text-white">${selectedProduct.price}</p>
               </div>
-              <button className="w-full bg-white hover:bg-gray-200 text-black font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+              <button className="w-full bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-200 text-white dark:text-black font-black py-4 rounded-xl transition-all shadow-lg dark:shadow-[0_0_20px_rgba(255,255,255,0.2)]">
                 Add to Cart
               </button>
             </div>

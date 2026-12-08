@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows, Float, useGLTF } from '@react-three/drei';
+import { OrbitControls, Environment, ContactShadows, Float } from '@react-three/drei';
 
 // A placeholder model if no actual GLTF/GLB model is passed
 const PlaceholderModel = ({ color = '#4F46E5' }) => {
@@ -31,12 +31,12 @@ const PlaceholderModel = ({ color = '#4F46E5' }) => {
 
 const Product3DViewer = ({ modelUrl, fallbackColor }) => {
   return (
-    <div className="w-full h-[400px] sm:h-[500px] md:h-[600px] relative rounded-3xl overflow-hidden bg-gradient-to-b from-gray-900 to-black border border-white/10 group">
+    <div className="w-full h-[400px] sm:h-[500px] md:h-[600px] relative rounded-3xl overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200 dark:from-gray-900 dark:to-black border border-gray-200 dark:border-white/10 group transition-colors duration-300">
       <div className="absolute inset-0 bg-blue-500/5 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none z-0"></div>
       
       <div className="absolute top-4 left-4 z-10 flex gap-2">
-        <span className="bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-2 shadow-xl shadow-black/50">
-          <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div>
+        <span className="bg-white/80 dark:bg-white/10 backdrop-blur-md border border-gray-200 dark:border-white/20 text-gray-900 dark:text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-2 shadow-sm dark:shadow-xl dark:shadow-black/50">
+          <div className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse"></div>
           Interactive 3D
         </span>
       </div>
@@ -68,7 +68,7 @@ const Product3DViewer = ({ modelUrl, fallbackColor }) => {
       </Canvas>
       
       <div className="absolute bottom-4 left-0 right-0 flex justify-center z-10 pointer-events-none">
-        <p className="text-gray-400 text-xs tracking-widest uppercase bg-black/50 backdrop-blur px-4 py-1.5 rounded-full border border-white/10">
+        <p className="text-gray-600 dark:text-gray-400 text-xs tracking-widest uppercase bg-white/80 dark:bg-black/50 backdrop-blur px-4 py-1.5 rounded-full border border-gray-200 dark:border-white/10">
           Drag to rotate • Scroll to zoom
         </p>
       </div>
