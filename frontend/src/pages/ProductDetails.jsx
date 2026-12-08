@@ -229,8 +229,18 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
         {/* Center Column: Product Details */}
         <div className="w-full lg:w-1/3 flex flex-col gap-4">
           <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+                {product.category}
+              </span>
+              {product.sku && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
+                  SKU: {product.sku}
+                </span>
+              )}
+            </div>
             <h1 className="text-2xl font-medium text-gray-900 dark:text-white leading-tight">{product.name}</h1>
-            <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline text-sm mt-1 block">Visit the SparkStore</a>
+            <Link to="/" className="text-blue-600 dark:text-blue-400 hover:underline text-sm mt-1 block">Visit the SparkStore</Link>
           </div>
 
           <div className="flex items-center gap-4 text-sm border-b border-gray-200 dark:border-white/10 pb-2">
@@ -277,11 +287,12 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
                 const currentCompare = JSON.parse(localStorage.getItem('compareIds') || '[]');
                 if (!currentCompare.includes(product.id)) {
                   if (currentCompare.length >= 4) {
-                    alert('You can only compare up to 4 products.');
+                    addToast('You can only compare up to 4 products.', 'error');
                     return;
                   }
                   currentCompare.push(product.id);
                   localStorage.setItem('compareIds', JSON.stringify(currentCompare));
+                  window.dispatchEvent(new Event('compare-updated'));
                 }
                 navigate('/compare');
               }}
@@ -297,8 +308,10 @@ const ProductDetails = ({ addToCart, wishlist, toggleWishlist, userInfo }) => {
           <div className="text-3xl font-medium text-gray-900 dark:text-white">{formatPrice(product.price)}</div>
           
           <div className="text-sm text-gray-600 dark:text-gray-300">
-            <span>Delivery </span>
-            <span className="font-bold text-black dark:text-white">Thursday, Oct 12</span>
+            <span>Express Delivery by </span>
+            <span className="font-bold text-black dark:text-white">
+              {new Date(Date.now() + 2 * 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+            </span>
             <p className="mt-1">Order within <span className="text-green-600 dark:text-green-400">12 hrs 30 mins</span></p>
           </div>
 

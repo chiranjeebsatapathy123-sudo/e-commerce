@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import { Compass, ArrowLeft } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import BackgroundEngine from './components/background/BackgroundEngine';
 import SparkAIFab from './components/SparkAIFab';
 import CommandPalette from './components/CommandPalette';
-import { ToastProvider } from './components/ToastProvider';
+import CompareTrayBar from './components/CompareTrayBar';
+import { ToastProvider, useToast } from './components/ToastProvider';
 import api from './services/api';
 import { io } from 'socket.io-client';
 import './index.css';
@@ -43,12 +46,200 @@ const GiftCards = lazy(() => import('./pages/GiftCards'));
 const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000');
 
 const RouteFallback = () => (
-  <div className="min-h-[60vh] flex items-center justify-center">
-    <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
+    <div className="relative w-12 h-12">
+      <div className="absolute inset-0 rounded-full border-4 border-indigo-500/20" />
+      <div className="absolute inset-0 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin" />
+    </div>
+    <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Loading Experience</p>
   </div>
 );
 
-function App() {
+const NotFoundPage = () => (
+  <div className="min-h-[70vh] flex items-center justify-center px-6 py-20">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-lg w-full text-center bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-3xl p-10 sm:p-12 shadow-2xl backdrop-blur-xl"
+    >
+      <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+        <Compass size={32} />
+      </div>
+      <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-2">404 • Route Not Found</p>
+      <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white mb-4">Lost in the Universe</h1>
+      <p className="text-gray-600 dark:text-gray-400 mb-8">The page you are looking for does not exist or may have moved.</p>
+      <Link
+        to="/"
+        className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold px-7 py-3.5 rounded-full shadow-lg transition-all"
+      >
+        <ArrowLeft size={18} /> Back to Storefront
+      </Link>
+    </motion.div>
+  </div>
+);
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+};
+
+const ScrollProgressBar = () => {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 200,
+    damping: 30,
+    restDelta: 0.001
+  });
+
+  return (
+    <motion.div
+      style={{ scaleX }}
+      className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 origin-left z-[60] pointer-events-none"
+    />
+  );
+};
+
+const AnimatedRoutes = ({
+  addToCart,
+  wishlist,
+  toggleWishlist,
+  searchKeyword,
+  setSearchKeyword,
+  userInfo,
+  setUserInfo,
+  cart,
+  removeFromCart,
+  updateCartQty,
+  clearCart
+}) => {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+      >
+        <Suspense fallback={<RouteFallback />}>
+          <Routes location={location}>
+            <Route
+              path="/"
+              element={
+                <Home
+                  addToCart={addToCart}
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                  searchKeyword={searchKeyword}
+                  setSearchKeyword={setSearchKeyword}
+                />
+              }
+            />
+            <Route
+              path="/product/:id"
+              element={
+                <ProductDetails
+                  addToCart={addToCart}
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                  userInfo={userInfo}
+                />
+              }
+            />
+            <Route
+              path="/cart"
+              element={
+                <Cart
+                  cart={cart}
+                  removeFromCart={removeFromCart}
+                  updateCartQty={updateCartQty}
+                  addToCart={addToCart}
+                />
+              }
+            />
+            <Route
+              path="/wishlist"
+              element={
+                <Wishlist
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                  addToCart={addToCart}
+                />
+              }
+            />
+            <Route
+              path="/compare"
+              element={
+                <Compare
+                  addToCart={addToCart}
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                />
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <LoginRegister userInfo={userInfo} setUserInfo={setUserInfo} />
+              }
+            />
+            <Route
+              path="/checkout"
+              element={
+                <Checkout
+                  userInfo={userInfo}
+                  cart={cart}
+                  clearCart={clearCart}
+                />
+              }
+            />
+            <Route path="/orders" element={<Orders userInfo={userInfo} />} />
+            <Route
+              path="/admin"
+              element={<AdminDashboard userInfo={userInfo} />}
+            />
+            <Route
+              path="/ai"
+              element={
+                <AiCopilot
+                  addToCart={addToCart}
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                />
+              }
+            />
+            <Route path="/personalization" element={<PersonalizationCenter userInfo={userInfo} />} />
+            <Route path="/workspace" element={<DecisionWorkspace userInfo={userInfo} addToCart={addToCart} />} />
+            <Route path="/radar" element={<ShoppingRadar userInfo={userInfo} />} />
+            <Route path="/creator" element={<CreatorStudio userInfo={userInfo} />} />
+            <Route path="/social" element={<SocialFeed addToCart={addToCart} />} />
+            <Route path="/spatial" element={<SpatialGallery addToCart={addToCart} />} />
+            <Route path="/prime" element={<SparkPrime userInfo={userInfo} addToCart={addToCart} />} />
+            <Route path="/live" element={<LiveCommerce addToCart={addToCart} />} />
+            <Route path="/group-buy" element={<GroupBuy addToCart={addToCart} />} />
+            <Route path="/auctions" element={<Auctions userInfo={userInfo} />} />
+            <Route path="/mystery-box" element={<MysteryBox userInfo={userInfo} />} />
+            <Route path="/wallet" element={<Wallet userInfo={userInfo} />} />
+            <Route path="/rewards" element={<RewardsHub userInfo={userInfo} />} />
+            <Route path="/eco" element={<EcoHub userInfo={userInfo} addToCart={addToCart} />} />
+            <Route path="/wholesale" element={<WholesaleB2B userInfo={userInfo} addToCart={addToCart} />} />
+            <Route path="/subscriptions" element={<Subscriptions userInfo={userInfo} />} />
+            <Route path="/virtual-try-on" element={<VirtualTryOn />} />
+            <Route path="/gift-cards" element={<GiftCards userInfo={userInfo} />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+function AppContent() {
+  const { addToast } = useToast();
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'dark';
   });
@@ -178,24 +369,33 @@ function App() {
   const addToCart = (product, quantity = 1) => {
     const qty = Math.max(1, Number(quantity) || 1);
     const maxStock = product.stock ?? 99;
+    const existing = cart.find((item) => item.id === product.id);
+    const currentQty = existing ? existing.quantity : 0;
+
+    if (currentQty + qty > maxStock) {
+      addToast(`Cannot add more items. Only ${maxStock} units available for ${product.name}.`, 'error');
+      return;
+    }
+
     setCart((prevCart) => {
       const exists = prevCart.find((item) => item.id === product.id);
       if (exists) {
-        const newQty = exists.quantity + qty;
-        if (newQty > maxStock) {
-          alert(`Cannot add more items. Only ${maxStock} items remaining in stock.`);
-          return prevCart;
-        }
+        const newQty = Math.min(maxStock, exists.quantity + qty);
         return prevCart.map((item) =>
           item.id === product.id ? { ...item, quantity: newQty } : item
         );
       }
       return [...prevCart, { ...product, quantity: Math.min(qty, maxStock) }];
     });
+    addToast(`Added ${qty > 1 ? `${qty}× ` : ''}${product.name} to cart.`, 'success');
   };
 
   const removeFromCart = (id) => {
+    const removed = cart.find((item) => item.id === id);
     setCart((prevCart) => prevCart.filter((item) => item.id !== id));
+    if (removed) {
+      addToast(`Removed ${removed.name} from cart.`, 'info');
+    }
   };
 
   const updateCartQty = (id, quantity) => {
@@ -211,175 +411,77 @@ function App() {
   };
 
   const toggleWishlist = (product) => {
+    const exists = wishlist.some((item) => item.id === product.id);
     setWishlist((prevWishlist) => {
-      const exists = prevWishlist.find((item) => item.id === product.id);
-      if (exists) {
+      if (prevWishlist.some((item) => item.id === product.id)) {
         return prevWishlist.filter((item) => item.id !== product.id);
       }
       return [...prevWishlist, product];
     });
+    addToast(
+      exists ? `Removed ${product.name} from wishlist.` : `Saved ${product.name} to wishlist.`,
+      exists ? 'info' : 'success'
+    );
   };
 
   return (
-    <ToastProvider>
-      <Router>
-        <BackgroundEngine theme={theme} />
-        <div className="app-layout">
-          <Navbar
-            userInfo={userInfo}
-            logout={logout}
-            cart={cart}
-            wishlist={wishlist}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            onSearch={setSearchKeyword}
-          />
+    <Router>
+      <ScrollToTop />
+      <ScrollProgressBar />
+      <BackgroundEngine theme={theme} />
+      <div className="app-layout">
+        <Navbar
+          userInfo={userInfo}
+          logout={logout}
+          cart={cart}
+          wishlist={wishlist}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          onSearch={setSearchKeyword}
+        />
 
+        <AnimatePresence>
           {liveActivity && (
-            <div
-              className="live-activity-ticker animate-fade-in"
-              style={{
-                background: 'var(--accent)',
-                color: 'white',
-                padding: '8px 16px',
-                textAlign: 'center',
-                fontSize: '0.85rem',
-                fontWeight: 500,
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '8px'
-              }}
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="live-activity-ticker bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-2 px-4 text-center text-xs sm:text-sm font-semibold flex justify-center items-center gap-2 shadow-md"
             >
-              <span
-                className="pulse-dot"
-                style={{
-                  background: 'white',
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  display: 'inline-block',
-                  animation: 'pulse 1.5s infinite'
-                }}
-              ></span>
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse inline-block" />
               {liveActivity}
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          <main className="main-content-area">
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route
-                  path="/"
-                  element={
-                    <Home
-                      addToCart={addToCart}
-                      wishlist={wishlist}
-                      toggleWishlist={toggleWishlist}
-                      searchKeyword={searchKeyword}
-                      setSearchKeyword={setSearchKeyword}
-                    />
-                  }
-                />
-                <Route
-                  path="/product/:id"
-                  element={
-                    <ProductDetails
-                      addToCart={addToCart}
-                      wishlist={wishlist}
-                      toggleWishlist={toggleWishlist}
-                      userInfo={userInfo}
-                    />
-                  }
-                />
-                <Route
-                  path="/cart"
-                  element={
-                    <Cart
-                      cart={cart}
-                      removeFromCart={removeFromCart}
-                      updateCartQty={updateCartQty}
-                      addToCart={addToCart}
-                    />
-                  }
-                />
-                <Route
-                  path="/wishlist"
-                  element={
-                    <Wishlist
-                      wishlist={wishlist}
-                      toggleWishlist={toggleWishlist}
-                      addToCart={addToCart}
-                    />
-                  }
-                />
-                <Route
-                  path="/compare"
-                  element={
-                    <Compare
-                      addToCart={addToCart}
-                      wishlist={wishlist}
-                      toggleWishlist={toggleWishlist}
-                    />
-                  }
-                />
-                <Route
-                  path="/login"
-                  element={
-                    <LoginRegister userInfo={userInfo} setUserInfo={setUserInfo} />
-                  }
-                />
-                <Route
-                  path="/checkout"
-                  element={
-                    <Checkout
-                      userInfo={userInfo}
-                      cart={cart}
-                      clearCart={clearCart}
-                    />
-                  }
-                />
-                <Route path="/orders" element={<Orders userInfo={userInfo} />} />
-                <Route
-                  path="/admin"
-                  element={<AdminDashboard userInfo={userInfo} />}
-                />
-                <Route
-                  path="/ai"
-                  element={
-                    <AiCopilot
-                      addToCart={addToCart}
-                      wishlist={wishlist}
-                      toggleWishlist={toggleWishlist}
-                    />
-                  }
-                />
-                <Route path="/personalization" element={<PersonalizationCenter userInfo={userInfo} />} />
-                <Route path="/workspace" element={<DecisionWorkspace userInfo={userInfo} addToCart={addToCart} />} />
-                <Route path="/radar" element={<ShoppingRadar userInfo={userInfo} />} />
-                <Route path="/creator" element={<CreatorStudio userInfo={userInfo} />} />
-                <Route path="/social" element={<SocialFeed addToCart={addToCart} />} />
-                <Route path="/spatial" element={<SpatialGallery addToCart={addToCart} />} />
-                <Route path="/prime" element={<SparkPrime userInfo={userInfo} addToCart={addToCart} />} />
-                <Route path="/live" element={<LiveCommerce addToCart={addToCart} />} />
-                <Route path="/group-buy" element={<GroupBuy addToCart={addToCart} />} />
-                <Route path="/auctions" element={<Auctions userInfo={userInfo} />} />
-                <Route path="/mystery-box" element={<MysteryBox userInfo={userInfo} />} />
-                <Route path="/wallet" element={<Wallet userInfo={userInfo} />} />
-                <Route path="/rewards" element={<RewardsHub userInfo={userInfo} />} />
-                <Route path="/eco" element={<EcoHub userInfo={userInfo} addToCart={addToCart} />} />
-                <Route path="/wholesale" element={<WholesaleB2B userInfo={userInfo} addToCart={addToCart} />} />
-                <Route path="/subscriptions" element={<Subscriptions userInfo={userInfo} />} />
-                <Route path="/virtual-try-on" element={<VirtualTryOn />} />
-                <Route path="/gift-cards" element={<GiftCards userInfo={userInfo} />} />
-              </Routes>
-            </Suspense>
-          </main>
-          <Footer />
-          <SparkAIFab />
-          <CommandPalette isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} userInfo={userInfo} />
-        </div>
-      </Router>
+        <main className="main-content-area">
+          <AnimatedRoutes
+            addToCart={addToCart}
+            wishlist={wishlist}
+            toggleWishlist={toggleWishlist}
+            searchKeyword={searchKeyword}
+            setSearchKeyword={setSearchKeyword}
+            userInfo={userInfo}
+            setUserInfo={setUserInfo}
+            cart={cart}
+            removeFromCart={removeFromCart}
+            updateCartQty={updateCartQty}
+            clearCart={clearCart}
+          />
+        </main>
+        <Footer />
+        <CompareTrayBar />
+        <SparkAIFab />
+        <CommandPalette isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} userInfo={userInfo} />
+      </div>
+    </Router>
+  );
+}
+
+function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
     </ToastProvider>
   );
 }

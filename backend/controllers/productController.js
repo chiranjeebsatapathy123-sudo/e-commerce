@@ -3,19 +3,23 @@ const { Op } = require('sequelize');
 
 const getProducts = async (req, res) => {
   try {
-    const { keyword, category, sort, page = 1, limit = 8 } = req.query;
-    const offset = (page - 1) * limit;
+    const { keyword, category, sort, page = 1, limit = 12, minPrice, maxPrice, inStock, minRating } = req.query;
+    const parsedLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 12));
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const offset = (parsedPage - 1) * parsedLimit;
 
     const queryOptions = {
       where: {},
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit: parsedLimit,
+      offset
     };
 
     if (keyword) {
       queryOptions.where[Op.or] = [
         { name: { [Op.like]: `%${keyword}%` } },
-        { description: { [Op.like]: `%${keyword}%` } }
+        { description: { [Op.like]: `%${keyword}%` } },
+        { category: { [Op.like]: `%${keyword}%` } },
+        { sku: { [Op.like]: `%${keyword}%` } }
       ];
     }
 
@@ -23,26 +27,36 @@ const getProducts = async (req, res) => {
       queryOptions.where.category = category;
     }
 
-    if (sort) {
-      if (sort === 'priceAsc') {
-        queryOptions.order = [['price', 'ASC']];
-      } else if (sort === 'priceDesc') {
-        queryOptions.order = [['price', 'DESC']];
-      } else if (sort === 'rating') {
-        queryOptions.order = [['rating', 'DESC']];
-      } else {
-        queryOptions.order = [['createdAt', 'DESC']];
-      }
+    if (minPrice || maxPrice) {
+      queryOptions.where.price = {};
+      if (minPrice) queryOptions.where.price[Op.gte] = parseFloat(minPrice);
+      if (maxPrice) queryOptions.where.price[Op.lte] = parseFloat(maxPrice);
+    }
+
+    if (inStock === 'true') {
+      queryOptions.where.stock = { [Op.gt]: 0 };
+    }
+
+    if (minRating) {
+      queryOptions.where.rating = { [Op.gte]: parseFloat(minRating) };
+    }
+
+    if (sort === 'priceAsc') {
+      queryOptions.order = [['price', 'ASC']];
+    } else if (sort === 'priceDesc') {
+      queryOptions.order = [['price', 'DESC']];
+    } else if (sort === 'rating') {
+      queryOptions.order = [['rating', 'DESC'], ['reviewsCount', 'DESC']];
     } else {
-      queryOptions.order = [['createdAt', 'DESC']];
+      queryOptions.order = [['createdAt', 'DESC'], ['id', 'DESC']];
     }
 
     const { count, rows } = await Product.findAndCountAll(queryOptions);
 
     res.json({
       products: rows,
-      page: parseInt(page),
-      pages: Math.ceil(count / limit),
+      page: parsedPage,
+      pages: Math.ceil(count / parsedLimit),
       totalProducts: count
     });
   } catch (error) {

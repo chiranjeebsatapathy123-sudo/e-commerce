@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, Star, Gift, CheckCircle, Zap, ShieldCheck, Calendar, Target, Award, Sparkles } from 'lucide-react';
+import { Trophy, Star, Gift, CheckCircle, Zap, ShieldCheck, Calendar, Target, Award, Sparkles, ArrowUpRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import { useToast } from '../components/ToastProvider';
@@ -19,6 +19,19 @@ const INITIAL_TASKS = [
   { id: 3, title: 'Share a Product', reward: 100, actionPath: '/social' },
   { id: 4, title: 'Watch a Live Stream for 5 mins', reward: 150, actionPath: '/live' },
 ];
+
+const WHEEL_SLICES = [
+  { label: '500 Coins', color: '#6366f1', coins: 500 },
+  { label: 'Try Again', color: '#475569', coins: 0 },
+  { label: 'Free Ship', fullLabel: 'Free Shipping', color: '#10b981', coins: 0 },
+  { label: '200 Coins', color: '#f59e0b', coins: 200 },
+  { label: '$5 Coupon', fullLabel: '$5 Off Coupon', color: '#ec4899', coins: 0 },
+  { label: '100 Coins', color: '#8b5cf6', coins: 100 },
+];
+
+const WHEEL_GRADIENT = `conic-gradient(${WHEEL_SLICES.map(
+  (s, idx) => `${s.color} ${idx * 60}deg ${(idx + 1) * 60}deg`
+).join(', ')})`;
 
 const getTierFromCoins = (coins) => {
   let current = MILESTONES[0];
@@ -130,34 +143,36 @@ const RewardsHub = ({ userInfo }) => {
   };
 
   const handleSpinWheel = () => {
-    if (coins < 100) {
-      addToast('Not enough coins! You need 100 coins to spin.', 'error');
+    if (coins < 100 || isSpinning) {
+      if (coins < 100) {
+        addToast('Not enough coins! You need 100 coins to spin.', 'error');
+      }
       return;
     }
+
+    const sliceIndex = Math.floor(Math.random() * WHEEL_SLICES.length);
+    const chosenSlice = WHEEL_SLICES[sliceIndex];
+    const sliceMid = sliceIndex * 60 + 30;
+    const targetMod = (360 - sliceMid + 360) % 360;
+    const currentMod = ((spinRotation % 360) + 360) % 360;
+    const deltaMod = (targetMod - currentMod + 360) % 360;
 
     setCoins((prev) => prev - 100);
     setIsSpinning(true);
     setSpinResult(null);
-    setSpinRotation((prev) => prev + 1800);
+    setSpinRotation((prev) => prev + 1800 + deltaMod);
 
     setTimeout(() => {
       setIsSpinning(false);
-      const random = Math.random();
-      let prize = 'Try Again';
-      if (random < 0.1) prize = '500 Coins';
-      else if (random < 0.3) prize = '$5 Off Coupon';
-      else if (random < 0.6) prize = 'Free Shipping';
-      else if (random < 0.8) prize = '200 Coins';
-
-      setSpinResult(prize);
-      if (prize.includes('Coins')) {
-        const amount = parseInt(prize.split(' ')[0], 10);
-        setCoins((prev) => prev + amount);
-        addToast(`You won ${prize}!`, 'success');
+      const prizeLabel = chosenSlice.fullLabel || chosenSlice.label;
+      setSpinResult(prizeLabel);
+      if (chosenSlice.coins > 0) {
+        setCoins((prev) => prev + chosenSlice.coins);
+        addToast(`You won ${prizeLabel}!`, 'success');
       } else {
-        addToast(`Lucky Draw result: ${prize}`, 'info');
+        addToast(`Lucky Draw result: ${prizeLabel}`, 'info');
       }
-    }, 3000);
+    }, 3100);
   };
 
   return (
@@ -167,7 +182,11 @@ const RewardsHub = ({ userInfo }) => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8">
         {/* User Stats Card */}
-        <div className="relative bg-gradient-to-br from-yellow-500 to-orange-500 dark:from-yellow-600/90 dark:to-orange-600/90 rounded-3xl p-8 shadow-[0_10px_40px_rgba(234,179,8,0.2)] mb-12 border border-yellow-400/60 dark:border-yellow-500/50 overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative bg-gradient-to-br from-yellow-500 to-orange-500 dark:from-yellow-600/90 dark:to-orange-600/90 rounded-3xl p-8 shadow-[0_10px_40px_rgba(234,179,8,0.2)] mb-12 border border-yellow-400/60 dark:border-yellow-500/50 overflow-hidden"
+        >
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/20 rounded-full blur-[80px] -mr-48 -mt-48 pointer-events-none"></div>
 
           <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
@@ -221,7 +240,7 @@ const RewardsHub = ({ userInfo }) => {
               ></div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Daily Challenges */}
@@ -231,22 +250,27 @@ const RewardsHub = ({ userInfo }) => {
                 <Target className="text-indigo-500/10 dark:text-indigo-500/20 w-32 h-32" />
               </div>
 
-              <div className="flex items-center gap-3 mb-6 relative z-10">
-                <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center">
-                  <Calendar size={20} />
+              <div className="flex items-center justify-between gap-3 mb-6 relative z-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center">
+                    <Calendar size={20} />
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Daily Quests</h3>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Daily Quests</h3>
+                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/25">
+                  {claimedIds.length}/{dailyTasks.length} Completed
+                </span>
               </div>
 
               <div className="space-y-4 relative z-10">
                 {dailyTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/5 rounded-2xl p-4 flex items-center justify-between group hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                    className="bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/5 rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 group hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-4">
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
+                        className={`w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 ${
                           task.completed
                             ? 'bg-green-100 dark:bg-green-500/20 border-green-500 text-green-600 dark:text-green-400'
                             : 'border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500'
@@ -273,17 +297,31 @@ const RewardsHub = ({ userInfo }) => {
                         </p>
                       </div>
                     </div>
-                    <button
-                      disabled={task.completed}
-                      onClick={() => handleClaimTask(task)}
-                      className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                        task.completed
-                          ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 cursor-not-allowed'
-                          : 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 shadow-md dark:shadow-[0_0_15px_rgba(255,255,255,0.3)]'
-                      }`}
-                    >
-                      {task.completed ? 'Claimed' : 'Claim'}
-                    </button>
+
+                    <div className="flex items-center gap-2 ml-auto">
+                      {task.actionPath && !task.completed && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(task.actionPath)}
+                          className="px-3.5 py-2.5 rounded-xl font-semibold text-xs border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-white/10 transition-colors flex items-center gap-1"
+                        >
+                          Go <ArrowUpRight size={14} />
+                        </button>
+                      )}
+                      <motion.button
+                        type="button"
+                        whileTap={task.completed ? undefined : { scale: 0.94 }}
+                        disabled={task.completed}
+                        onClick={() => handleClaimTask(task)}
+                        className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
+                          task.completed
+                            ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 cursor-not-allowed'
+                            : 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 shadow-md dark:shadow-[0_0_15px_rgba(255,255,255,0.3)]'
+                        }`}
+                      >
+                        {task.completed ? 'Claimed' : 'Claim'}
+                      </motion.button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -325,43 +363,58 @@ const RewardsHub = ({ userInfo }) => {
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">Try your luck! Costs 100 coins per spin.</p>
 
             <div className="relative w-64 h-64 mb-8">
-              {/* The Wheel */}
+              {/* Segmented Prize Wheel */}
               <motion.div
                 animate={{ rotate: spinRotation }}
-                transition={{ duration: 3, ease: 'circOut' }}
-                className="w-full h-full rounded-full border-4 border-indigo-300 dark:border-indigo-500/50 shadow-[0_0_40px_rgba(99,102,241,0.3)] bg-[url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=500')] bg-cover bg-center relative overflow-hidden flex items-center justify-center"
+                transition={{ duration: 3, ease: [0.18, 0.85, 0.25, 1] }}
+                style={{ background: WHEEL_GRADIENT }}
+                className="w-full h-full rounded-full border-4 border-white/80 dark:border-indigo-400/50 shadow-[0_0_40px_rgba(99,102,241,0.35)] relative overflow-hidden flex items-center justify-center"
               >
-                <div className="absolute inset-0 bg-indigo-950/35 dark:bg-black/40 backdrop-blur-sm"></div>
-                <div className="relative z-10 w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-2xl">
+                {WHEEL_SLICES.map((slice, idx) => (
+                  <div
+                    key={slice.label}
+                    style={{ transform: `rotate(${idx * 60 + 30}deg)` }}
+                    className="absolute inset-0 flex justify-center pt-5 pointer-events-none"
+                  >
+                    <span className="text-[11px] font-black uppercase tracking-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
+                      {slice.label}
+                    </span>
+                  </div>
+                ))}
+                <div className="relative z-10 w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-2xl border-4 border-indigo-100">
                   <Sparkles className="text-indigo-600" />
                 </div>
               </motion.div>
 
               {/* Pointer */}
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 bg-red-500 rounded-full border-4 border-gray-50 dark:border-[#0a0f1a] z-20 flex items-center justify-center shadow-lg">
-                <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-red-500 absolute -bottom-3"></div>
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 bg-rose-500 rounded-full border-4 border-gray-50 dark:border-[#0a0f1a] z-20 flex items-center justify-center shadow-lg">
+                <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-rose-500 absolute -bottom-3"></div>
               </div>
             </div>
 
             <AnimatePresence>
               {spinResult && (
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
                   className="bg-green-100 dark:bg-green-500/20 border border-green-300 dark:border-green-500/50 text-green-700 dark:text-green-400 px-6 py-3 rounded-xl font-bold mb-6 text-lg"
                 >
-                  You won: {spinResult}!
+                  Result: {spinResult}!
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <button
+            <motion.button
+              type="button"
+              whileHover={{ scale: isSpinning || coins < 100 ? 1 : 1.02 }}
+              whileTap={{ scale: isSpinning || coins < 100 ? 1 : 0.97 }}
               onClick={handleSpinWheel}
               disabled={isSpinning || coins < 100}
               className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black py-4 rounded-xl shadow-[0_0_30px_rgba(99,102,241,0.4)] disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-auto"
             >
               {isSpinning ? 'Spinning...' : 'Spin Now (100 Coins)'}
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

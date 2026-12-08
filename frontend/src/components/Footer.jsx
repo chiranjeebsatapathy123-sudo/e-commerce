@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, HelpCircle, Gift, Sparkles, ArrowRight, Check } from 'lucide-react';
+import { Store, HelpCircle, Gift, Sparkles, ArrowRight, Check, ArrowUp } from 'lucide-react';
 import { useToast } from './ToastProvider';
 
 const Footer = () => {
@@ -120,8 +120,15 @@ const Footer = () => {
             </Link>
           </div>
 
-          <div className="text-gray-500 dark:text-gray-600">
-            &copy; {new Date().getFullYear()} SparkCart Global. All Rights Reserved.
+          <div className="flex items-center gap-6 text-gray-500 dark:text-gray-500">
+            <span>&copy; {new Date().getFullYear()} SparkCart Global. All Rights Reserved.</span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-white/10 hover:text-indigo-600 dark:hover:text-white transition-colors"
+            >
+              <ArrowUp size={13} /> Top
+            </button>
           </div>
         </div>
       </div>

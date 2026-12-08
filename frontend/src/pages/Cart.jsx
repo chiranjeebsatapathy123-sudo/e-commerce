@@ -1,23 +1,25 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Sparkles } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Sparkles, Truck } from 'lucide-react';
 import QuickOrderPortal from '../components/QuickOrderPortal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCurrency } from '../contexts/CurrencyContext';
+import { useToast } from '../components/ToastProvider';
 
 const Cart = ({ cart, removeFromCart, updateCartQty, addToCart }) => {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
+  const { addToast } = useToast();
 
   const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const shipping = subtotal > 150 || subtotal === 0 ? 0 : 9.99;
   const total = subtotal + shipping;
+  const freeShippingProgress = Math.min(100, (subtotal / 150) * 100);
 
   const handleCheckout = () => {
-    // Check if any item is out of stock or exceeds stock
-    const invalidItems = cart.filter(item => item.quantity > item.stock);
+    const invalidItems = cart.filter((item) => item.quantity > item.stock);
     if (invalidItems.length > 0) {
-      alert(`Cannot proceed. ${invalidItems[0].name} only has ${invalidItems[0].stock} units available.`);
+      addToast(`Cannot proceed. ${invalidItems[0].name} only has ${invalidItems[0].stock} units available.`, 'error');
       return;
     }
     navigate('/checkout');
@@ -128,9 +130,25 @@ const Cart = ({ cart, removeFromCart, updateCartQty, addToCart }) => {
               </div>
             </div>
 
-            {shipping > 0 && (
+            {shipping > 0 ? (
               <div className="bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 rounded-xl p-4 mb-6">
-                <p className="text-sm text-indigo-700 dark:text-indigo-300">Add <strong className="text-indigo-900 dark:text-indigo-400 font-bold">{formatPrice(150 - subtotal)}</strong> more for Free Shipping!</p>
+                <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-2">
+                  <span className="flex items-center gap-1.5"><Truck size={14} /> Free Shipping Progress</span>
+                  <span>{Math.round(freeShippingProgress)}%</span>
+                </div>
+                <div className="h-2 bg-indigo-200/70 dark:bg-black/40 rounded-full overflow-hidden mb-2">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
+                    style={{ width: `${freeShippingProgress}%` }}
+                  />
+                </div>
+                <p className="text-xs text-indigo-700 dark:text-indigo-300">
+                  Add <strong className="text-indigo-900 dark:text-indigo-200 font-bold">{formatPrice(150 - subtotal)}</strong> more for Free Express Shipping!
+                </p>
+              </div>
+            ) : (
+              <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-3.5 mb-6 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <Truck size={16} /> Free Express Shipping Unlocked!
               </div>
             )}
 

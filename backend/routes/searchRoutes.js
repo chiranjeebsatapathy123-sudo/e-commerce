@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { handleSearch, getRecommendationsForUser, findSimilarProducts } = require('../services/search/searchService');
+const { Op } = require('sequelize');
+const { Product } = require('../models');
+const { handleSearch, getRecommendationsForUser } = require('../services/search/searchService');
 
 // GET /api/search
 router.get('/', async (req, res) => {
@@ -34,20 +36,35 @@ router.get('/', async (req, res) => {
 
 // GET /api/search/suggestions
 router.get('/suggestions', async (req, res) => {
-  // Simple autocomplete implementation based on categories and popular queries.
-  // In a real DB we'd query SearchQuery grouping by text
-  const { q } = req.query;
-  if (!q) return res.json({ suggestions: [] });
-  
-  const suggestions = [];
-  const lowerQ = q.toLowerCase();
-  
-  if ("electronics".includes(lowerQ)) suggestions.push("Electronics");
-  if ("fashion".includes(lowerQ)) suggestions.push("Fashion");
-  if ("smartwatch".includes(lowerQ)) suggestions.push("Smartwatch");
-  if ("laptop".includes(lowerQ)) suggestions.push("Laptops under 50000");
-  
-  res.json({ suggestions });
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) return res.json({ suggestions: [] });
+
+    const matches = await Product.findAll({
+      where: {
+        [Op.or]: [
+          { name: { [Op.like]: `%${q}%` } },
+          { category: { [Op.like]: `%${q}%` } },
+          { description: { [Op.like]: `%${q}%` } }
+        ]
+      },
+      attributes: ['name', 'category'],
+      order: [['rating', 'DESC']],
+      limit: 6
+    });
+
+    const unique = new Set();
+    matches.forEach((m) => {
+      if (m.category && m.category.toLowerCase().includes(q.toLowerCase())) {
+        unique.add(m.category);
+      }
+      unique.add(m.name);
+    });
+
+    res.json({ suggestions: Array.from(unique).slice(0, 6) });
+  } catch {
+    res.json({ suggestions: [] });
+  }
 });
 
 // GET /api/search/recommendations

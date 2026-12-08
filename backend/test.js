@@ -219,6 +219,8 @@ const runTestSuite = async () => {
       price: 199.99,
       category: 'Electronics',
       stock: 10,
+      rating: 4.8,
+      sku: 'TEST-EL-001',
       image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
     });
     seededProductId = prod.id;
@@ -273,6 +275,30 @@ const runTestSuite = async () => {
     const data = unwrap(getRes.body);
     assert.strictEqual(getRes.statusCode, 200, `Expected status 200, got ${getRes.statusCode}`);
     assert.ok(Array.isArray(data) && data.length >= 1, 'Expected radar items');
+  });
+
+  await runTest('Search Autocomplete & Filtered Arrivals (GET /api/search/suggestions & /api/products)', async () => {
+    const sugRes = await request('GET', '/api/search/suggestions?q=Wireless');
+    const sugData = unwrap(sugRes.body);
+    assert.strictEqual(sugRes.statusCode, 200, `Expected status 200, got ${sugRes.statusCode}`);
+    assert.ok(Array.isArray(sugData.suggestions), 'Expected suggestions array');
+
+    const prodRes = await request('GET', '/api/products?sort=latest&inStock=true&maxPrice=300&minRating=4');
+    const prodData = unwrap(prodRes.body);
+    assert.strictEqual(prodRes.statusCode, 200, `Expected status 200, got ${prodRes.statusCode}`);
+    assert.ok(Array.isArray(prodData.products), 'Expected filtered products array');
+  });
+
+  await runTest('AI Smart Bundle Builder (POST /api/ai/bundle-builder)', async () => {
+    const res = await request('POST', '/api/ai/bundle-builder', {
+      goal: 'Wireless electronics desk setup',
+      maxBudget: 500
+    });
+    const data = unwrap(res.body);
+    assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
+    assert.strictEqual(data.success, true, 'Expected success=true from bundle builder');
+    assert.ok(Array.isArray(data.products), 'Expected bundle products array');
+    assert.ok(typeof data.bundlePrice === 'number', 'Expected numeric bundlePrice');
   });
 
   if (!process.env.TEST_USE_HTTP && sequelize) {

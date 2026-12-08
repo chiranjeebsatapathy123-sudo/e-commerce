@@ -1,19 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, ShoppingCart, Heart, User, MapPin, Menu, Mic, Camera, LogOut, Sparkles, ChevronDown, Activity, FolderKanban, Settings, LayoutDashboard, Sun, Moon } from 'lucide-react';
+import { Search, ShoppingCart, Heart, User, Menu, X, Mic, Camera, LogOut, Sparkles, ChevronDown, Activity, FolderKanban, Settings, LayoutDashboard, Sun, Moon } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import ImageSearchModal from './ImageSearchModal';
 import { useCurrency } from '../contexts/CurrencyContext';
+import { useToast } from './ToastProvider';
 
-const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch }) => {
+const Navbar = ({ userInfo, logout, cart, wishlist = [], theme, toggleTheme, onSearch }) => {
   const { currency, setCurrency, availableCurrencies } = useCurrency();
+  const { addToast } = useToast();
   const [keyword, setKeyword] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [isListening, setIsListening] = useState(false);
   const [isImageSearchOpen, setIsImageSearchOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,7 +33,7 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
 
   const handleVoiceSearch = () => {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      alert("Voice search isn't supported in this browser.");
+      addToast("Voice search isn't supported in this browser.", 'error');
       return;
     }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -114,7 +122,16 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
               {suggestions.length > 0 && (
                 <div className="absolute top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 shadow-2xl rounded-2xl z-50 text-gray-900 dark:text-white overflow-hidden backdrop-blur-xl">
                   {suggestions.map((s, i) => (
-                    <div key={i} onClick={() => { setKeyword(s); handleSearchSubmit(); }} className="px-5 py-3 hover:bg-gray-100 dark:hover:bg-white/10 cursor-pointer text-sm font-medium transition-colors border-b border-gray-100 dark:border-white/5 last:border-0 flex items-center gap-3">
+                    <div
+                      key={i}
+                      onClick={() => {
+                        setKeyword(s);
+                        if (onSearch) onSearch(s);
+                        setSuggestions([]);
+                        navigate('/');
+                      }}
+                      className="px-5 py-3 hover:bg-gray-100 dark:hover:bg-white/10 cursor-pointer text-sm font-medium transition-colors border-b border-gray-100 dark:border-white/5 last:border-0 flex items-center gap-3"
+                    >
                       <Search size={14} className="text-gray-400 dark:text-gray-500" /> {s}
                     </div>
                   ))}
@@ -203,17 +220,103 @@ const Navbar = ({ userInfo, logout, cart, wishlist, theme, toggleTheme, onSearch
               </div>
             </div>
 
+            {/* Wishlist */}
+            <Link to="/wishlist" aria-label="Wishlist" className="relative p-3 rounded-xl transition-colors hidden sm:flex items-center hover:bg-black/5 dark:hover:bg-white/10">
+              <Heart size={20} className="text-gray-700 dark:text-gray-300" />
+              {wishlist.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 bg-rose-500 text-white text-[9px] font-black w-4 h-4 flex items-center justify-center rounded-full">
+                  {wishlist.length}
+                </span>
+              )}
+            </Link>
+
             {/* Cart */}
-            <Link to="/cart" className="relative p-3 rounded-xl transition-colors flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/10">
+            <Link to="/cart" aria-label="Cart" className="relative p-3 rounded-xl transition-colors flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/10">
               <div className="relative">
                 <ShoppingCart size={24} className="text-gray-900 dark:text-white" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-white dark:border-[#050505]">{cartCount}</span>
-                )}
+                <AnimatePresence>
+                  {cartCount > 0 && (
+                    <motion.span
+                      key={cartCount}
+                      initial={{ scale: 0.6 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                      className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-white dark:border-[#050505]"
+                    >
+                      {cartCount}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </div>
             </Link>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle Menu"
+              className="md:hidden p-2.5 rounded-xl text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            >
+              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Drawer */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="md:hidden overflow-hidden bg-white/95 dark:bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-gray-200 dark:border-white/10 px-6 py-5 space-y-5"
+            >
+              <form onSubmit={(e) => { handleSearchSubmit(e); setIsMobileMenuOpen(false); }} className="flex items-center gap-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl px-3 py-2">
+                <Search size={16} className="text-gray-500" />
+                <input
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="Search products..."
+                  className="flex-1 bg-transparent text-sm text-gray-900 dark:text-white outline-none"
+                />
+                <button type="button" onClick={handleVoiceSearch} className="p-1.5 text-gray-500 hover:text-indigo-500"><Mic size={16} /></button>
+                <button type="button" onClick={() => setIsImageSearchOpen(true)} className="p-1.5 text-gray-500 hover:text-indigo-500"><Camera size={16} /></button>
+              </form>
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Currency</span>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white text-xs font-bold rounded-lg px-3 py-1.5"
+                >
+                  {availableCurrencies.map((code) => (
+                    <option key={code} value={code} className="bg-white dark:bg-[#111]">{code}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                <Link to="/orders" className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center gap-2"><FolderKanban size={15} /> Orders</Link>
+                <Link to="/wishlist" className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center gap-2"><Heart size={15} /> Wishlist ({wishlist.length})</Link>
+                <Link to="/wallet" className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center gap-2"><Activity size={15} /> Wallet</Link>
+                <Link to="/rewards" className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center gap-2"><Sparkles size={15} /> Rewards</Link>
+              </div>
+
+              {!userInfo ? (
+                <button onClick={() => navigate('/login')} className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl">
+                  Sign In / Register
+                </button>
+              ) : (
+                <div className="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-white/10">
+                  <span className="text-sm font-bold text-gray-900 dark:text-white">{userInfo.name}</span>
+                  <button onClick={logout} className="text-xs font-bold text-rose-500 flex items-center gap-1"><LogOut size={14} /> Sign Out</button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Secondary Sub-Nav */}
         <div className={`w-full border-t mt-4 md:mt-3 overflow-x-auto hide-scrollbar ${scrolled ? 'border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-black/20' : 'border-gray-200/70 dark:border-white/20 bg-white/70 dark:bg-black/20 backdrop-blur-md'}`}>

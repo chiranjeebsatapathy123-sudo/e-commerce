@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { ShoppingCart, Plus, Trash2, Zap } from 'lucide-react';
 import api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useToast } from './ToastProvider';
 
 const QuickOrderPortal = ({ addToCart }) => {
+  const { addToast } = useToast();
   const [rows, setRows] = useState([{ sku: '', quantity: 1, product: null, loading: false, error: '' }]);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -32,7 +34,7 @@ const QuickOrderPortal = ({ addToCart }) => {
         } else {
           newRows[index].product = null;
         }
-      } catch (err) {
+      } catch {
         newRows[index].product = null;
         if (value.length > 5) {
           newRows[index].error = 'SKU not found';
@@ -48,14 +50,9 @@ const QuickOrderPortal = ({ addToCart }) => {
   const handleAddAllToCart = () => {
     setIsProcessing(true);
     let addedCount = 0;
-    rows.forEach(row => {
+    rows.forEach((row) => {
       if (row.product && row.quantity > 0) {
-        for (let i = 0; i < row.quantity; i++) {
-           // Basic add to cart for each quantity or assume addToCart accepts quantity
-           // Since addToCart typically increments by 1, we can just call it row.quantity times, 
-           // or ideally adapt addToCart to accept quantity. We'll simulate by calling multiple times or adjusting state.
-           addToCart(row.product);
-        }
+        addToCart(row.product, Number(row.quantity) || 1);
         addedCount++;
       }
     });
@@ -63,8 +60,10 @@ const QuickOrderPortal = ({ addToCart }) => {
     setTimeout(() => {
       setIsProcessing(false);
       setRows([{ sku: '', quantity: 1, product: null, loading: false, error: '' }]);
-      alert(`Added ${addedCount} products to cart.`);
-    }, 500);
+      if (addedCount > 0) {
+        addToast(`Processed quick order for ${addedCount} ${addedCount === 1 ? 'SKU' : 'SKUs'}.`, 'success');
+      }
+    }, 350);
   };
 
   return (
