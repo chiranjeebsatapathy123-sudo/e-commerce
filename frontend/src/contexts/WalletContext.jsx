@@ -7,7 +7,6 @@ export const WalletProvider = ({ children }) => {
   const [isConnecting, setIsConnecting] = useState(false);
 
   useEffect(() => {
-    // Check if wallet is already connected on load
     const checkIfWalletIsConnected = async () => {
       try {
         if (!window.ethereum) return;
@@ -24,17 +23,21 @@ export const WalletProvider = ({ children }) => {
 
   const connectWallet = async () => {
     if (!window.ethereum) {
-      alert('MetaMask or a Web3 wallet is not installed. Please install it to use this feature.');
-      return;
+      return {
+        ok: false,
+        error: 'MetaMask or a Web3 wallet is not installed. Please install one to pay with crypto.'
+      };
     }
 
     try {
       setIsConnecting(true);
       const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-      setWalletAddress(accounts[0]);
+      const address = accounts[0] || '';
+      setWalletAddress(address);
+      return { ok: Boolean(address), address };
     } catch (error) {
       console.error(error);
-      alert('Failed to connect wallet.');
+      return { ok: false, error: 'Failed to connect Web3 wallet.' };
     } finally {
       setIsConnecting(false);
     }
